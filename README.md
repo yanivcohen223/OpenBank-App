@@ -33,6 +33,11 @@ Ensure PostgreSQL is running and create a database named `banking_system`.
 Configure your `application.properties` with your credentials.
 
 ### 2. Backend (Spring Boot)
-```bash
 cd banking-system
 ./mvnw spring-boot:run
+
+
+### Frontend (React)
+cd client
+npm install
+npm run dev
