@@ -1,0 +1,56 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-800 font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply text-slate-900 font-semibold tracking-tight;
+  }
+}
+
+@layer utilities {
+  .card-base {
+    @apply bg-white rounded-2xl shadow-card border border-slate-100;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 outline-none transition-all duration-200 text-slate-700 placeholder-slate-400;
+  }
+
+  .btn-primary {
+    @apply px-6 py-3 rounded-xl bg-brand-600 text-white font-medium shadow-lg shadow-brand-500/20 hover:bg-brand-700 hover:shadow-xl hover:shadow-brand-500/30 transition-all active:scale-95;
+  }
+
+  .btn-outline {
+    @apply px-6 py-3 rounded-xl border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition-all;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
