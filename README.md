@@ -36,10 +36,11 @@ Configure your `application.properties` with your credentials.
 ```bash
 cd banking-system
 ./mvnw spring-boot:run
-
+```
 
 ### 3. Frontend (React)
 ```bash
 cd client
 npm install
 npm run dev
+```
