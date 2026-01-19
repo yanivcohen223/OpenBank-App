@@ -6,26 +6,6 @@ import {
     ChevronLeft, ChevronRight
 } from 'lucide-react';
 
-// --- FALLBACK DATA (Safety net if Backend is offline) ---
-const FALLBACK_CARDS = [
-    {
-        id: 1,
-        cardNumber: '4584123456789012',
-        cardHolder: 'YANIV COHEN',
-        expiryDate: '12/28',
-        balance: 12450.00,
-        limit: 20000.00,
-        type: 'VISA INFINITE',
-        isFrozen: false
-    }
-];
-
-const FALLBACK_TRANSACTIONS = [
-    { id: 1, merchant: 'Netflix Subscription', date: '2024-03-15', amount: 15.99, type: 'expense', icon: Smartphone },
-    { id: 2, merchant: 'Uber Rides', date: '2024-03-14', amount: 24.50, type: 'expense', icon: Wifi },
-    { id: 3, merchant: 'Salary Deposit', date: '2024-03-01', amount: 5000.00, type: 'income', icon: Globe },
-];
-
 const Cards = () => {
     // --- STATE ---
     const [cards, setCards] = useState([]);
@@ -61,8 +41,7 @@ const Cards = () => {
                 if (cardsRes && cardsRes.data && cardsRes.data.length > 0) {
                     setCards(cardsRes.data);
                 } else {
-                    console.warn('Using Fallback Data for Cards (Server unavailable or empty)');
-                    setCards(FALLBACK_CARDS);
+                    setCards([]);
                 }
 
                 // Handle Transactions Response
@@ -79,13 +58,13 @@ const Cards = () => {
                     }));
                     setTransactions(mappedTxs.slice(0, 5)); // Limit to 5
                 } else {
-                    setTransactions(FALLBACK_TRANSACTIONS);
+                    setTransactions([]);
                 }
 
             } catch (error) {
                 console.error("Error fetching data:", error);
-                setCards(FALLBACK_CARDS);
-                setTransactions(FALLBACK_TRANSACTIONS);
+                setCards([]);
+                setTransactions([]);
             } finally {
                 setLoading(false);
             }
@@ -93,8 +72,6 @@ const Cards = () => {
 
         fetchData();
     }, []);
-
-    const activeCard = cards[activeCardIndex] || FALLBACK_CARDS[0];
 
     // Helper to format card number with spaces
     const formatCardNumber = (num) => {
@@ -109,6 +86,18 @@ const Cards = () => {
             </div>
         );
     }
+
+    if (cards.length === 0) {
+        return (
+            <div className="min-h-screen bg-gray-50 p-8 w-full box-border flex flex-col items-center justify-center">
+                <CreditCard size={48} className="text-gray-300 mb-4" />
+                <h2 className="text-2xl font-bold text-gray-900">No Cards Found</h2>
+                <p className="text-gray-500 mt-2">You don't have any cards linked to your account yet.</p>
+            </div>
+        );
+    }
+
+    const activeCard = cards[activeCardIndex];
 
     return (
         // THE NUCLEAR LAYOUT FIX (Preserved but ADAPTED for Collapsible)
@@ -210,8 +199,8 @@ const Cards = () => {
                                         key={idx}
                                         onClick={() => setActiveCardIndex(idx)}
                                         className={`h-2 rounded-full transition-all duration-300 ${idx === activeCardIndex
-                                                ? 'w-8 bg-blue-600'
-                                                : 'w-2 bg-gray-300 hover:bg-gray-400'
+                                            ? 'w-8 bg-blue-600'
+                                            : 'w-2 bg-gray-300 hover:bg-gray-400'
                                             }`}
                                         aria-label={`Show card ${idx + 1}`}
                                     />
@@ -328,38 +317,38 @@ const Cards = () => {
                         </div>
 
                         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                            <div>
-                                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Recent Transactions</h4>
-                                <div className="space-y-4">
-                                    {transactions.map((tx) => (
-                                        <div key={tx.id} className="flex items-center justify-between group cursor-pointer">
-                                            <div className="flex items-center gap-4">
-                                                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tx.type === 'income' ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600 group-hover:bg-blue-100 group-hover:text-blue-600'} transition-colors`}>
-                                                    {tx.icon ? <tx.icon size={18} /> : <CreditCard size={18} />}
-                                                </div>
-                                                <div>
-                                                    <p className="text-sm font-bold text-gray-900">{tx.merchant}</p>
-                                                    <p className="text-xs text-gray-500">{tx.date}</p>
-                                                </div>
+                            {transactions.length > 0 ? (
+                                transactions.map((tx) => (
+                                    <div key={tx.id} className="flex items-center justify-between group cursor-pointer">
+                                        <div className="flex items-center gap-4">
+                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tx.type === 'income' ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-600 group-hover:bg-blue-100 group-hover:text-blue-600'} transition-colors`}>
+                                                {tx.icon ? <tx.icon size={18} /> : <CreditCard size={18} />}
                                             </div>
-                                            <span className={`text-sm font-bold ${tx.type === 'income' ? 'text-green-600' : 'text-gray-900'}`}>
-                                                {tx.type === 'income' ? '+' : '-'}${Math.abs(tx.amount).toFixed(2)}
-                                            </span>
+                                            <div>
+                                                <p className="text-sm font-bold text-gray-900">{tx.merchant}</p>
+                                                <p className="text-xs text-gray-500">{tx.date}</p>
+                                            </div>
                                         </div>
-                                    ))}
+                                        <span className={`text-sm font-bold ${tx.type === 'income' ? 'text-green-600' : 'text-gray-900'}`}>
+                                            {tx.type === 'income' ? '+' : '-'}${Math.abs(tx.amount).toFixed(2)}
+                                        </span>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="text-center text-gray-500 py-8">
+                                    <p className="text-sm">No transactions yet</p>
                                 </div>
-                            </div>
-
-                            <button className="w-full py-3 bg-gray-50 text-gray-600 text-sm font-medium rounded-xl hover:bg-gray-100 transition-colors">
-                                View All Transactions
-                            </button>
+                            )}
                         </div>
                     </div>
-                </div>
 
+                    <button className="w-full py-3 bg-gray-50 text-gray-600 text-sm font-medium rounded-xl hover:bg-gray-100 transition-colors">
+                        View All Transactions
+                    </button>
+                </div>
             </div>
-        </div>
-    );
+            );
+};
 };
 
-export default Cards;
+            export default Cards;

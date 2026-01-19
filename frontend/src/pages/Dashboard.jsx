@@ -10,36 +10,37 @@ import {
     Tooltip as RechartsTooltip, ResponsiveContainer
 } from 'recharts';
 
-// --- MOCK DATA ---
-const MOCK_TRANSACTIONS = [
-    { id: 1, merchant: 'Netflix Subscription', date: '2024-03-15', amount: 15.99, type: 'expense', category: 'Entertainment' },
-    { id: 2, merchant: 'Uber Rides', date: '2024-03-14', amount: 24.50, type: 'expense', category: 'Transport' },
-    { id: 3, merchant: 'Whole Foods Market', date: '2024-03-12', amount: 142.30, type: 'expense', category: 'Food' },
-    { id: 4, merchant: 'Salary Deposit', date: '2024-03-01', amount: 5000.00, type: 'income', category: 'Salary' },
-    { id: 5, merchant: 'Apple Store', date: '2024-02-28', amount: 999.00, type: 'expense', category: 'Electronics' },
-];
-
-const MOCK_CHART_DATA = [
-    { name: 'Mon', value: 1200 },
-    { name: 'Tue', value: 2100 },
-    { name: 'Wed', value: 800 },
-    { name: 'Thu', value: 1600 },
-    { name: 'Fri', value: 2400 },
-    { name: 'Sat', value: 1900 },
-    { name: 'Sun', value: 3000 },
-];
-
 const Dashboard = () => {
     const { user } = useAuth();
+    const [dashboardData, setDashboardData] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const timer = setTimeout(() => setLoading(false), 1000);
-        return () => clearTimeout(timer);
+        const fetchDashboardData = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('http://localhost:9090/api/user/dashboard', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    setDashboardData(data);
+                }
+            } catch (error) {
+                console.error("Error fetching dashboard data:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchDashboardData();
     }, []);
 
     const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount || 0);
     };
 
     if (loading) {
@@ -83,11 +84,11 @@ const Dashboard = () => {
                                 <div>
                                     <p className="text-slate-400 font-medium mb-1 tracking-wide">Total Balance</p>
                                     <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-white mb-4">
-                                        $24,562.00
+                                        {formatCurrency(dashboardData?.account?.balance)}
                                     </h2>
                                     <div className="flex items-center gap-2 text-emerald-400 bg-emerald-400/10 w-fit px-3 py-1.5 rounded-full border border-emerald-400/20">
                                         <TrendingUp size={16} />
-                                        <span className="text-sm font-bold">+12.5% this month</span>
+                                        <span className="text-sm font-bold">+0.0% this month</span>
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-2">
@@ -124,48 +125,8 @@ const Dashboard = () => {
                                     <MoreHorizontal size={20} />
                                 </button>
                             </div>
-                            <div className="h-[300px] w-full">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={MOCK_CHART_DATA}>
-                                        <defs>
-                                            <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.2} />
-                                                <stop offset="95%" stopColor="#4F46E5" stopOpacity={0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                                        <XAxis
-                                            dataKey="name"
-                                            axisLine={false}
-                                            tickLine={false}
-                                            tick={{ fill: '#64748B', fontSize: 12 }}
-                                            dy={10}
-                                        />
-                                        <YAxis
-                                            axisLine={false}
-                                            tickLine={false}
-                                            tick={{ fill: '#64748B', fontSize: 12 }}
-                                            tickFormatter={(value) => `$${value}`}
-                                        />
-                                        <RechartsTooltip
-                                            contentStyle={{
-                                                backgroundColor: '#fff',
-                                                borderRadius: '12px',
-                                                border: 'none',
-                                                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-                                            }}
-                                            formatter={(value) => [`$${value}`, 'Expenses']}
-                                        />
-                                        <Area
-                                            type="monotone"
-                                            dataKey="value"
-                                            stroke="#4F46E5"
-                                            strokeWidth={3}
-                                            fillOpacity={1}
-                                            fill="url(#colorValue)"
-                                        />
-                                    </AreaChart>
-                                </ResponsiveContainer>
+                            <div className="h-[300px] w-full flex items-center justify-center text-slate-400">
+                                Chart Data Not Available
                             </div>
                         </div>
 
@@ -184,29 +145,35 @@ const Dashboard = () => {
                             </div>
 
                             <div className="space-y-4 overflow-y-auto pr-2 custom-scrollbar flex-1">
-                                {MOCK_TRANSACTIONS.map((tx) => (
-                                    <div key={tx.id} className="flex items-center justify-between group p-3 hover:bg-slate-50 rounded-2xl transition-colors border border-transparent hover:border-slate-100">
-                                        <div className="flex items-center gap-4">
-                                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${tx.type === 'income'
+                                {dashboardData?.recentTransactions && dashboardData.recentTransactions.length > 0 ? (
+                                    dashboardData.recentTransactions.map((tx) => (
+                                        <div key={tx.id} className="flex items-center justify-between group p-3 hover:bg-slate-50 rounded-2xl transition-colors border border-transparent hover:border-slate-100">
+                                            <div className="flex items-center gap-4">
+                                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${tx.type === 'DEPOSIT'
                                                     ? 'bg-emerald-50 text-emerald-600'
                                                     : 'bg-slate-50 text-slate-500' // Neutral for expenses
-                                                }`}>
-                                                {tx.type === 'income' ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}
+                                                    }`}>
+                                                    {tx.type === 'DEPOSIT' ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h4 className="font-bold text-slate-900 text-sm truncate">
+                                                        {tx.receiverAccountNumber === dashboardData.account.accountNumber ? "Received" : "Sent"}
+                                                    </h4>
+                                                    <p className="text-xs text-slate-500 truncate">{tx.type}</p>
+                                                </div>
                                             </div>
-                                            <div className="min-w-0">
-                                                <h4 className="font-bold text-slate-900 text-sm truncate">{tx.merchant}</h4>
-                                                <p className="text-xs text-slate-500 truncate">{tx.category}</p>
+                                            <div className="text-right">
+                                                <p className={`font-bold text-sm ${tx.type === 'DEPOSIT' ? 'text-emerald-600' : 'text-slate-900'
+                                                    }`}>
+                                                    {tx.type === 'DEPOSIT' ? '+' : '-'}{formatCurrency(tx.amount)}
+                                                </p>
+                                                <p className="text-xs text-slate-400">{new Date(tx.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
                                             </div>
                                         </div>
-                                        <div className="text-right">
-                                            <p className={`font-bold text-sm ${tx.type === 'income' ? 'text-emerald-600' : 'text-slate-900'
-                                                }`}>
-                                                {tx.type === 'income' ? '+' : '-'}{formatCurrency(tx.amount)}
-                                            </p>
-                                            <p className="text-xs text-slate-400">{new Date(tx.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
-                                        </div>
-                                    </div>
-                                ))}
+                                    ))
+                                ) : (
+                                    <div className="text-center text-slate-500 py-8">No transactions yet</div>
+                                )}
                             </div>
 
                             <div className="mt-6 pt-6 border-t border-slate-100">

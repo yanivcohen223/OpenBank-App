@@ -2,5 +2,8 @@ package com.banking.model;
 
 public enum CardType {
     VIRTUAL,
-    PHYSICAL
+    PHYSICAL,
+    VISA,
+    MASTERCARD,
+    VISA_INFINITE
 }

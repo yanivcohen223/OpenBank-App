@@ -2,6 +2,8 @@ package com.banking.service;
 
 import com.banking.dto.Dtos;
 import com.banking.model.Account;
+import com.banking.model.Card;
+import com.banking.model.CardType;
 import com.banking.model.Role;
 import com.banking.model.Transaction;
 import com.banking.model.User;
@@ -28,7 +30,7 @@ public class AuthService {
 
         private final UserRepository userRepository;
         private final AccountRepository accountRepository;
-        private final TransactionRepository transactionRepository;
+        private final com.banking.repository.CardRepository cardRepository;
         private final PasswordEncoder passwordEncoder;
         private final JwtService jwtService;
         private final AuthenticationManager authenticationManager;
@@ -51,43 +53,33 @@ public class AuthService {
 
                 var savedUser = userRepository.save(user);
 
-                // Generate Checking Account
+                // Generate Checking Account with 0.00 Balance
                 String checkingAccountNumber = generateAccountNumber();
                 @SuppressWarnings("null")
                 var checkingAccount = Account.builder()
                                 .accountNumber(checkingAccountNumber)
-                                .name("Main Checking")
+                                .name("Main Account")
                                 .type(com.banking.model.AccountType.CHECKING)
-                                .balance(new BigDecimal("1000.00")) // Welcome Bonus
+                                .balance(BigDecimal.ZERO)
                                 .user(savedUser)
                                 .build();
                 accountRepository.save(checkingAccount);
 
-                // Generate Savings Account
-                String savingsAccountNumber = generateAccountNumber();
-                @SuppressWarnings("null")
-                var savingsAccount = Account.builder()
-                                .accountNumber(savingsAccountNumber)
-                                .name("High Yield Savings")
-                                .type(com.banking.model.AccountType.SAVINGS)
-                                .balance(BigDecimal.ZERO)
-                                .user(savedUser)
+                // Create One Credit Card linked to the account
+                Card card = Card.builder()
+                                .cardNumber(generate16DigitCardNumber())
+                                .cvv(generateCVV())
+                                .expiryDate(java.time.LocalDate.now().plusYears(5))
+                                .pin("1234") // Default PIN
+                                .isFrozen(false)
+                                .spendingLimit(new BigDecimal("5000.00"))
+                                .type(CardType.VISA)
+                                .account(checkingAccount)
                                 .build();
-                accountRepository.save(savingsAccount);
-
-                // Record Initial Deposit Transaction for Checking
-                @SuppressWarnings("null")
-                var transaction = Transaction.builder()
-                                .senderAccountNumber("BANK_INIT")
-                                .receiverAccountNumber(checkingAccountNumber)
-                                .amount(new BigDecimal("1000.00"))
-                                .timestamp(LocalDateTime.now())
-                                .type(Transaction.TransactionType.DEPOSIT)
-                                .build();
-                transactionRepository.save(transaction);
+                cardRepository.save(card);
 
                 auditLogService.log("REGISTER_SUCCESS", user.getEmail(),
-                                "User registered with accounts " + checkingAccountNumber + ", " + savingsAccountNumber);
+                                "User registered with account " + checkingAccountNumber + " and new card.");
 
                 var token = jwtService.generateToken(user);
                 return Dtos.AuthResponse.builder()
@@ -115,6 +107,22 @@ public class AuthService {
                                 .fullName(user.getFullName())
                                 .role(role)
                                 .build();
+        }
+
+        private String generate16DigitCardNumber() {
+                Random random = new Random();
+                StringBuilder sb = new StringBuilder();
+                // Start with 4 is common for Visa
+                sb.append("4");
+                for (int i = 0; i < 15; i++) {
+                        sb.append(random.nextInt(10));
+                }
+                return sb.toString();
+        }
+
+        private String generateCVV() {
+                Random random = new Random();
+                return String.format("%03d", random.nextInt(1000));
         }
 
         @SuppressWarnings("null")

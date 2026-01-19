@@ -1,8 +1,8 @@
 package com.banking.controller;
 
-import com.banking.model.Account;
+import com.banking.model.Card;
 import com.banking.model.User;
-import com.banking.repository.AccountRepository;
+import com.banking.repository.CardRepository;
 import com.banking.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 public class CardController {
 
     @Autowired
-    private AccountRepository accountRepository;
+    private CardRepository cardRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -39,21 +39,19 @@ public class CardController {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // 3. Fetch Accounts for this user
-        @SuppressWarnings("null")
-        List<Account> accounts = accountRepository.findByUser(user);
+        // 3. Fetch Cards for this user via Repo
+        List<Card> cards = cardRepository.findByAccount_User_Id(user.getId());
 
         // 4. Map to DTO
-        return accounts.stream().map(account -> new CardDTO(
-                account.getId(),
-                account.getAccountNumber(), // Card Number
-                user.getFullName(), // Card Holder Name
-                "12/29", // Mock Expiry for now
-                account.getBalance(), // Real Balance
-                20000.00, // Mock Limit for now
-                account.getType().toString(), // Card Type (VISA/PLATINUM) - Converted to String
-                false // Status - Logic for frozen not in Account, assuming false or need mapping
-        )).collect(Collectors.toList());
+        return cards.stream().map(card -> new CardDTO(
+                card.getId(),
+                card.getCardNumber(),
+                user.getFullName(), // Card Holder Name (User's Name)
+                card.getExpiryDate().toString(), // Format as needed, simplistic for now
+                card.getAccount().getBalance(), // Balance comes from linked account
+                card.getSpendingLimit() != null ? card.getSpendingLimit().doubleValue() : 0.0,
+                card.getType().toString(),
+                card.isFrozen())).collect(Collectors.toList());
     }
 
     // DTO Record
