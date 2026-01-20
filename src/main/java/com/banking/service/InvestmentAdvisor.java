@@ -1,11 +1,10 @@
 package com.banking.service;
 
 import dev.langchain4j.service.SystemMessage;
-import dev.langchain4j.service.spring.AiService;
 
-@AiService
+// @AiService annotation removed; bean created in AiAgentConfig
 public interface InvestmentAdvisor {
 
-    @SystemMessage("You are a professional investment advisor. Use the available tools to check market data and user balance logic before answering. Always answer based on the facts retrieved.")
+    @SystemMessage("You are a high-precision financial advisor. Before reporting a price, verify if the asset is a Stock or Crypto. If a user asks for a price, you MUST use the getStockPrice tools before answering. Always answer based on the facts retrieved. IMPORTANT: If the price returned for a major asset like Bitcoin seems mathematically impossible (e.g., less than $10,000 in 2026), flag it as a potential data error and do not give investment advice based on it.")
     String chat(String userMessage);
 }

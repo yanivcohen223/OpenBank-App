@@ -19,7 +19,14 @@ public class InvestmentTools {
 
     @Tool("Fetches real-time market data for major indices and stocks like SPY, QQQ, AAPL")
     public String getMarketData() {
+        System.out.println("AI Agent calling tool: getMarketData()");
         return stockService.getTopMarketTrends();
+    }
+
+    @Tool("Fetches the current price of a specific stock ticker (e.g., AAPL, TSLA)")
+    public String getStockPrice(String ticker) {
+        System.out.println("AI Agent calling tool: getStockPrice(" + ticker + ")");
+        return stockService.getStockPrice(ticker);
     }
 
     @Tool("Fetches the account balance for a specific user ID")

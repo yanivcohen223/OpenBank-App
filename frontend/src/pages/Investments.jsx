@@ -15,12 +15,12 @@ const Investments = () => {
     const [loading, setLoading] = useState(true);
     const [account, setAccount] = useState(null);
 
-    // Static Market Data
-    const marketIndices = [
-        { name: 'S&P 500', value: '4,783.45', change: '+1.2%', trend: 'up' },
+    // Dynamic Market Data
+    const [marketIndices, setMarketIndices] = useState([
+        { name: 'S&P 500', value: '4,783.45', change: '+1.2%', trend: 'up' }, // Initial Fallback
         { name: 'NASDAQ', value: '16,274.91', change: '+0.8%', trend: 'up' },
         { name: 'TA-125', value: '1,982.10', change: '-0.3%', trend: 'down' },
-    ];
+    ]);
 
     // Mock Asset Data (Derived from Balance)
     const [assets, setAssets] = useState([]);
@@ -31,6 +31,48 @@ const Investments = () => {
     const [chatInput, setChatInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
     const [showClearConfirm, setShowClearConfirm] = useState(false);
+    const [aiProvider, setAiProvider] = useState('gemini');
+
+    const handleProviderChange = async (provider) => {
+        try {
+            await api.post('/api/ai/provider', { provider });
+            setAiProvider(provider);
+        } catch (error) {
+            console.error("Failed to switch provider", error);
+        }
+    };
+
+    // Fetch Initial Provider
+    useEffect(() => {
+        const fetchProvider = async () => {
+            try {
+                const res = await api.get('/api/ai/provider');
+                if (res.data.provider) {
+                    setAiProvider(res.data.provider);
+                }
+            } catch (error) {
+                console.error("Failed to fetch provider", error);
+            }
+        };
+        fetchProvider();
+
+        // Market Snapshot Fetcher
+        const fetchMarketSnapshot = async () => {
+            try {
+                const res = await api.get('/api/stocks/snapshot');
+                if (res.data && res.data.length > 0) {
+                    setMarketIndices(res.data);
+                }
+            } catch (error) {
+                console.error("Failed to fetch market snapshot", error);
+            }
+        };
+
+        fetchMarketSnapshot();
+        const intervalId = setInterval(fetchMarketSnapshot, 300000); // 5 minutes
+
+        return () => clearInterval(intervalId);
+    }, []);
 
     // Persistence & Init
     useEffect(() => {
@@ -69,7 +111,7 @@ const Investments = () => {
         chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [chatMessages, isChatOpen]);
 
-    const handleSendMessage = (text) => {
+    const handleSendMessage = async (text) => {
         if (!text.trim()) return;
 
         // 1. Add User Message
@@ -79,61 +121,29 @@ const Investments = () => {
         setChatInput('');
         setIsTyping(true);
 
-        // 2. Mock AI Logic (Context Aware)
-        // We simulate sending the entire history and context to the backend
-        /* 
-        const payload = {
-            history: updatedHistory,
-            context: {
-                balance: account?.balance || 0,
-                userName: user?.fullName || 'Investor',
-                riskScore: '7/10',
-                holdings: assets
-            },
-            prompt: text
-        };
-        // await api.post('/ai/chat', payload)...
-        */
+        // 2. Real Backend Logic
+        try {
+            // Optimistic UI update already happened above
 
-        setTimeout(() => {
+            const payload = {
+                message: text,
+                // The backend handles context, so we just send the message
+                // If we need to send context, we can add it here
+            };
+
+            const response = await api.post('/api/ai/chat', payload);
+
+            const botResponse = response.data.response;
+
+            setChatMessages(prev => [...prev, { type: 'bot', text: botResponse }]);
+
+        } catch (error) {
+            console.error("Failed to get AI response", error);
+            const errorMsg = "I apologize, but I am having trouble connecting to the server. Please try again later.";
+            setChatMessages(prev => [...prev, { type: 'bot', text: errorMsg }]);
+        } finally {
             setIsTyping(false);
-
-            const lowerText = text.toLowerCase();
-            let responseText = "I apologize, but I didn't quite catch that. Could you rephrase your question regarding your portfolio?";
-
-            // Context Variables
-            const balance = account?.balance || 0;
-            const formattedBalance = formatCurrency(balance);
-            const userName = user?.fullName?.split(' ')[0] || 'Investor';
-
-            // Logic Tree with improved "Context-Awareness" simulation
-            if (lowerText.includes('hello') || lowerText.includes('hi') || lowerText.includes('hey')) {
-                responseText = `Hello ${userName}. I am reviewing your portfolio valued at ${formattedBalance}. How can I assist you with your investment strategy today?`;
-            }
-            else if (lowerText.includes('balance') || lowerText.includes('value') || lowerText.includes('worth')) {
-                responseText = `Your total portfolio value is currently ${formattedBalance}. You have allocated 85% to active investments, with a healthy 15% profit margin so far.`;
-            }
-            else if (lowerText.includes('analyze') || lowerText.includes('analysis')) {
-                responseText = `I have analyzed your full transaction history. You have a significant exposure to Tech stocks (45%). Given current market volatility, I recommend rebalancing approximately 10% into fixed-income bonds to protect your capital.`;
-            }
-            else if (lowerText.includes('risk')) {
-                responseText = `Based on your asset allocation, your Risk Score is 7/10 (Moderately Aggressive). This aligns with your long-term growth objectives, but ensure you maintain sufficient liquidity.`;
-            }
-            else if (lowerText.includes('trend') || lowerText.includes('market')) {
-                responseText = "Market analysis indicates positive momentum. The S&P 500 is up +1.2% today, which benefits your equity holdings. I suggest holding your current positions.";
-            }
-            else if (lowerText.includes('crypto')) {
-                responseText = `You currently designate 10% of your portfolio to Cryptoassets. This is a high-beta allocation. I advise capping this at 5% to minimize drawdown risk.`;
-            }
-            else if (lowerText.includes('thank')) {
-                responseText = "You are most welcome. I am available 24/7 to assist with your wealth management needs.";
-            }
-            else if (lowerText.includes('how are you')) {
-                responseText = "I am functioning optimally and ready to assist you. As an AI, I don't have feelings, but I am fully dedicated to your financial success.";
-            }
-
-            setChatMessages(prev => [...prev, { type: 'bot', text: responseText }]);
-        }, 1500);
+        }
     };
 
     useEffect(() => {
@@ -310,6 +320,7 @@ const Investments = () => {
                         <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100">
                             <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
                                 <Globe size={20} className="text-slate-400" /> Market Snapshot
+                                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse ml-1" title="Live Updates"></span>
                             </h3>
                             <div className="space-y-3">
                                 {marketIndices.map((idx) => (
@@ -363,135 +374,150 @@ const Investments = () => {
                 </div>
             )}
 
-            {/* CHAT DRAWER */}
+            {/* CHAT SIDEBAR - Fixed Right, No Backdrop for "Permanent" Feel */}
             {isChatOpen && (
-                <div className="fixed inset-0 z-[100] flex justify-end">
-                    {/* Backdrop */}
-                    <div className="absolute inset-0 bg-black/20 backdrop-blur-sm animate-fade-in" onClick={() => setIsChatOpen(false)}></div>
-
-                    {/* Drawer */}
-                    <div className="relative w-full max-w-md bg-white shadow-2xl flex flex-col animate-slide-in-right h-full border-l border-slate-100">
-                        {/* Header */}
-                        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white z-10">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-brand-100 rounded-full flex items-center justify-center text-brand-600">
-                                    <Bot size={20} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-slate-900">AI Investment Advisor</h3>
-                                    <p className="text-xs text-slate-500 flex items-center gap-1">
-                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Online
-                                    </p>
-                                </div>
+                <div className="fixed top-0 right-0 h-full w-full md:w-[480px] bg-white shadow-2xl flex flex-col z-[100] animate-slide-in-right border-l border-slate-200">
+                    {/* Header */}
+                    <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white z-10 shrink-0">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-brand-100 rounded-full flex items-center justify-center text-brand-600">
+                                <Bot size={20} />
                             </div>
-                            <div className="flex items-center gap-1">
-                                {!showClearConfirm ? (
-                                    <>
-                                        <button
-                                            onClick={handleNewChat}
-                                            title="New Chat"
-                                            className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-full transition-colors"
-                                        >
-                                            <Plus size={20} />
-                                        </button>
-                                        <button
-                                            onClick={() => setShowClearConfirm(true)}
-                                            title="Clear History"
-                                            className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
-                                        >
-                                            <Trash2 size={20} />
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className="flex items-center gap-2 mr-2 animate-fade-in-right">
-                                        <span className="text-xs text-slate-500 font-bold">Clear?</span>
-                                        <button
-                                            onClick={handleClearChat}
-                                            className="p-1 px-2 bg-red-100 text-red-600 rounded-lg text-xs font-bold hover:bg-red-200"
-                                        >
-                                            Yes
-                                        </button>
-                                        <button
-                                            onClick={() => setShowClearConfirm(false)}
-                                            className="p-1 text-slate-400 hover:text-slate-600"
-                                        >
-                                            <X size={16} />
-                                        </button>
-                                    </div>
-                                )}
-                                <div className="w-px h-6 bg-slate-200 mx-1"></div>
-                                <button onClick={() => setIsChatOpen(false)} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-colors">
-                                    <X size={20} />
-                                </button>
+                            <div>
+                                <h3 className="font-bold text-slate-900">AI Investment Advisor</h3>
+                                <p className="text-xs text-slate-500 flex items-center gap-1">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Online
+                                </p>
                             </div>
                         </div>
-
-                        {/* Messages Body */}
-                        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/50 scrollbar-hide">
-                            {chatMessages.map((msg, idx) => (
-                                <div key={idx} className={`flex gap-3 ${msg.type === 'user' ? 'flex-row-reverse' : ''}`}>
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.type === 'user' ? 'bg-slate-200 text-slate-600' : 'bg-brand-600 text-white'}`}>
-                                        {msg.type === 'user' ? <User size={14} /> : <Bot size={14} />}
-                                    </div>
-                                    <div className={`max-w-[80%] p-4 rounded-2xl text-sm leading-relaxed ${msg.type === 'user'
-                                        ? 'bg-slate-900 text-white rounded-tr-none'
-                                        : 'bg-white border border-slate-100 text-slate-700 rounded-tl-none shadow-sm'
-                                        }`}>
-                                        {msg.text}
-                                    </div>
-                                </div>
-                            ))}
-                            {isTyping && (
-                                <div className="flex gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0">
-                                        <Bot size={14} />
-                                    </div>
-                                    <div className="bg-white border border-slate-100 p-4 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-1">
-                                        <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></span>
-                                        <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-75"></span>
-                                        <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-150"></span>
-                                    </div>
+                        <div className="flex items-center gap-1">
+                            {/* Model Switcher Toggle - Segmented Control */}
+                            <div className="flex items-center bg-slate-100 rounded-lg p-1 mr-4 border border-slate-200">
+                                <button
+                                    onClick={() => handleProviderChange('gemini')}
+                                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${aiProvider === 'gemini'
+                                        ? 'bg-white text-slate-900 shadow-sm'
+                                        : 'text-slate-500 hover:text-slate-700'
+                                        }`}
+                                >
+                                    Gemini
+                                </button>
+                                <button
+                                    onClick={() => handleProviderChange('openai')}
+                                    className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all ${aiProvider === 'openai'
+                                        ? 'bg-white text-slate-900 shadow-sm'
+                                        : 'text-slate-500 hover:text-slate-700'
+                                        }`}
+                                >
+                                    OpenAI
+                                </button>
+                            </div>
+                            {!showClearConfirm ? (
+                                <>
+                                    <button
+                                        onClick={handleNewChat}
+                                        title="New Chat"
+                                        className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-full transition-colors"
+                                    >
+                                        <Plus size={20} />
+                                    </button>
+                                    <button
+                                        onClick={() => setShowClearConfirm(true)}
+                                        title="Clear History"
+                                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                                    >
+                                        <Trash2 size={20} />
+                                    </button>
+                                </>
+                            ) : (
+                                <div className="flex items-center gap-2 mr-2 animate-fade-in-right">
+                                    <span className="text-xs text-slate-500 font-bold">Clear?</span>
+                                    <button
+                                        onClick={handleClearChat}
+                                        className="p-1 px-2 bg-red-100 text-red-600 rounded-lg text-xs font-bold hover:bg-red-200"
+                                    >
+                                        Yes
+                                    </button>
+                                    <button
+                                        onClick={() => setShowClearConfirm(false)}
+                                        className="p-1 text-slate-400 hover:text-slate-600"
+                                    >
+                                        <X size={16} />
+                                    </button>
                                 </div>
                             )}
-                            <div ref={chatEndRef}></div>
+                            <div className="w-px h-6 bg-slate-200 mx-1"></div>
+                            <button onClick={() => setIsChatOpen(false)} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-full transition-colors">
+                                <X size={20} />
+                            </button>
                         </div>
+                    </div>
 
-                        {/* Footer (Input & Quick Actions) */}
-                        <div className="p-4 border-t border-slate-100 bg-white space-y-4">
-                            {/* Quick Actions */}
-                            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                                {['Analyze Portfolio', 'Market Trends', 'Investment Risk'].map(action => (
-                                    <button
-                                        key={action}
-                                        onClick={() => handleSendMessage(action)}
-                                        className="whitespace-nowrap px-3 py-1.5 bg-slate-50 text-brand-600 text-xs font-bold rounded-lg border border-slate-200 hover:border-brand-300 hover:bg-brand-50 transition-colors flex items-center gap-1.5"
-                                    >
-                                        <Sparkles size={12} /> {action}
-                                    </button>
-                                ))}
+                    {/* Messages Body */}
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50/50 scrollbar-hide min-h-0">
+                        {chatMessages.map((msg, idx) => (
+                            <div key={idx} className={`flex gap-3 ${msg.type === 'user' ? 'flex-row-reverse' : ''}`}>
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.type === 'user' ? 'bg-slate-200 text-slate-600' : 'bg-brand-600 text-white'}`}>
+                                    {msg.type === 'user' ? <User size={14} /> : <Bot size={14} />}
+                                </div>
+                                <div className={`max-w-[80%] p-4 rounded-2xl text-sm leading-relaxed ${msg.type === 'user'
+                                    ? 'bg-slate-900 text-white rounded-tr-none'
+                                    : 'bg-white border border-slate-100 text-slate-700 rounded-tl-none shadow-sm'
+                                    }`}>
+                                    {msg.text}
+                                </div>
                             </div>
+                        ))}
+                        {isTyping && (
+                            <div className="flex gap-3">
+                                <div className="w-8 h-8 rounded-full bg-brand-600 text-white flex items-center justify-center shrink-0">
+                                    <Bot size={14} />
+                                </div>
+                                <div className="bg-white border border-slate-100 p-4 rounded-2xl rounded-tl-none shadow-sm flex items-center gap-1">
+                                    <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce"></span>
+                                    <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-75"></span>
+                                    <span className="w-1.5 h-1.5 bg-slate-400 rounded-full animate-bounce delay-150"></span>
+                                </div>
+                            </div>
+                        )}
+                        <div ref={chatEndRef}></div>
+                    </div>
 
-                            {/* Input */}
-                            <form
-                                onSubmit={(e) => { e.preventDefault(); handleSendMessage(chatInput); }}
-                                className="relative flex items-center gap-2"
-                            >
-                                <input
-                                    type="text"
-                                    placeholder="Ask about your finances..."
-                                    className="w-full pl-4 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm font-medium transition-all"
-                                    value={chatInput}
-                                    onChange={(e) => setChatInput(e.target.value)}
-                                />
+                    {/* Footer (Input & Quick Actions) */}
+                    <div className="p-4 border-t border-slate-100 bg-white space-y-4">
+                        {/* Quick Actions */}
+                        <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide">
+                            {['Analyze Portfolio', 'Market Trends', 'Investment Risk'].map(action => (
                                 <button
-                                    type="submit"
-                                    disabled={!chatInput.trim()}
-                                    className="absolute right-2 p-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                    key={action}
+                                    onClick={() => handleSendMessage(action)}
+                                    className="whitespace-nowrap px-3 py-1.5 bg-slate-50 text-brand-600 text-xs font-bold rounded-lg border border-slate-200 hover:border-brand-300 hover:bg-brand-50 transition-colors flex items-center gap-1.5"
                                 >
-                                    <Send size={16} />
+                                    <Sparkles size={12} /> {action}
                                 </button>
-                            </form>
+                            ))}
                         </div>
+
+                        {/* Input */}
+                        <form
+                            onSubmit={(e) => { e.preventDefault(); handleSendMessage(chatInput); }}
+                            className="relative flex items-center gap-2"
+                        >
+                            <input
+                                type="text"
+                                placeholder="Ask about your finances..."
+                                className="w-full pl-4 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm font-medium transition-all"
+                                value={chatInput}
+                                onChange={(e) => setChatInput(e.target.value)}
+                            />
+                            <button
+                                type="submit"
+                                disabled={!chatInput.trim()}
+                                className="absolute right-2 p-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                            >
+                                <Send size={16} />
+                            </button>
+                        </form>
                     </div>
                 </div>
             )}

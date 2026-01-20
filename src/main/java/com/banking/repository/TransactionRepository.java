@@ -34,4 +34,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                         String senderAccountNumber,
                         Transaction.TransactionType type,
                         java.time.LocalDateTime timestamp);
+
+        List<Transaction> findByCardId(Long cardId);
 }
