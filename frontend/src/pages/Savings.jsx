@@ -1,242 +1,707 @@
 import React, { useState, useEffect } from 'react';
-import { Calculator, TrendingUp, PiggyBank, ArrowRight, Lock, AlertCircle, CheckCircle } from 'lucide-react';
+import {
+    PiggyBank, ArrowRight, TrendingUp, DollarSign,
+    ArrowDownLeft, ArrowUpRight, ShieldCheck, Plus, CheckCircle,
+    Target, Calculator, Calendar, X, Clock, AlertTriangle, Trash2
+} from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import api from '../api/api';
 
 const Savings = () => {
-    const [amount, setAmount] = useState(1000);
-    const [years, setYears] = useState(5);
-    const [rate, setRate] = useState(4.5); // 4.5% APY
+    const [loading, setLoading] = useState(true);
+    const [savingsAccounts, setSavingsAccounts] = useState([]);
+    const [selectedAccount, setSelectedAccount] = useState(null);
+    const [checkingAccount, setCheckingAccount] = useState(null);
+    const [transactions, setTransactions] = useState([]);
 
-    // Transfer Logic State
+    // Goal State
+    const [goal, setGoal] = useState(0);
+    const [isSettingGoal, setIsSettingGoal] = useState(false);
+    const [newGoalAmount, setNewGoalAmount] = useState('');
+
+    // Transfer State
     const [transferAmount, setTransferAmount] = useState('');
-    const [balance, setBalance] = useState(0);
-    const [transferStatus, setTransferStatus] = useState('idle'); // idle, success, error, invalid
+    const [transferring, setTransferring] = useState(false);
+    const [message, setMessage] = useState(null);
+
+    // Calculator State
+    const [calcInitial, setCalcInitial] = useState(1000);
+    const [calcMonthly, setCalcMonthly] = useState(200);
+    const [calcYears, setCalcYears] = useState(5);
+    const [calcFreq, setCalcFreq] = useState(12); // 12=Monthly, 4=Quarterly, 1=Annually
+    const [projectionData, setProjectionData] = useState([]);
+
+    // Onboarding State
+    const [creating, setCreating] = useState(false);
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [createForm, setCreateForm] = useState({
+        name: '',
+        initialBalance: '',
+        targetDate: '',
+        goalAmount: ''
+    });
+
+    // Close Account State
+    const [showCloseModal, setShowCloseModal] = useState(false);
+    const [closing, setClosing] = useState(false);
 
     useEffect(() => {
-        // Fetch User Balance for "Protection" check
-        const fetchBalance = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch('http://localhost:9090/api/user/dashboard', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (response.ok) {
-                    const data = await response.json();
-                    setBalance(data.account?.balance || 0);
-                }
-            } catch (error) {
-                console.error("Failed to fetch balance");
-            }
-        };
-        fetchBalance();
+        fetchData();
     }, []);
 
-    const handleTransfer = (e) => {
+    // Sync Goal with Selected Account
+    useEffect(() => {
+        if (selectedAccount) {
+            const savedGoal = localStorage.getItem(`savings_goal_${selectedAccount.id}`);
+            setGoal(savedGoal ? parseFloat(savedGoal) : 0);
+            updateProjection();
+            fetchTransactions(selectedAccount);
+
+            // Reset UI State
+            setMessage(null);
+            setTransferAmount('');
+            setNewGoalAmount('');
+            setIsSettingGoal(false);
+        }
+    }, [selectedAccount]);
+
+    // Recalculate Projection when inputs change
+    useEffect(() => {
+        updateProjection();
+    }, [calcInitial, calcMonthly, calcYears, calcFreq]);
+
+    const fetchData = async () => {
+        setLoading(true);
+        try {
+            const accRes = await api.get('/api/accounts');
+            const accounts = accRes.data || [];
+
+            const savings = accounts.filter(a => a.type === 'SAVINGS');
+            const checking = accounts.find(a => a.type === 'CHECKING');
+
+            setSavingsAccounts(savings);
+            setCheckingAccount(checking);
+
+            if (savings.length > 0 && !selectedAccount) {
+                setSelectedAccount(savings[0]);
+            }
+        } catch (error) {
+            console.error("Failed to load data", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchTransactions = async (account) => {
+        try {
+            const txRes = await api.get('/api/user/transactions');
+            const allTxs = txRes.data || [];
+            const filtered = allTxs.filter(tx =>
+                tx.senderAccountNumber === account.accountNumber ||
+                tx.receiverAccountNumber === account.accountNumber
+            ).slice(0, 10);
+            setTransactions(filtered);
+        } catch (error) {
+            console.error("Failed to fetch transactions");
+        }
+    };
+
+    const handleOpenCreateModal = () => {
+        setCreateForm({
+            name: `Savings Account ${savingsAccounts.length + 1}`,
+            initialBalance: '',
+            targetDate: '',
+            goalAmount: ''
+        });
+        setShowCreateModal(true);
+    };
+
+    const handleCreateSubmit = async (e) => {
         e.preventDefault();
-        const val = parseFloat(transferAmount);
+        setCreating(true);
+        try {
+            await api.post('/api/accounts', {
+                name: createForm.name,
+                type: 'SAVINGS',
+                currency: 'USD',
+                initialBalance: parseFloat(createForm.initialBalance) || 0,
+                targetDate: createForm.targetDate || null,
+                goalAmount: parseFloat(createForm.goalAmount) || null
+            });
+            await fetchData();
+            setShowCreateModal(false);
+        } catch (error) {
+            alert("Failed to create account: " + (error.response?.data?.message || error.message));
+        } finally {
+            setCreating(false);
+        }
+    };
 
-        if (!val || val <= 0) {
-            setTransferStatus('invalid');
+    const handleCloseAccount = async () => {
+        if (!selectedAccount) return;
+        setClosing(true);
+        try {
+            const res = await api.delete(`/api/accounts/${selectedAccount.id}`);
+            // Success
+            alert(res.data); // "Account closed successfully..."
+            setSelectedAccount(null);
+            setShowCloseModal(false);
+            await fetchData();
+        } catch (error) {
+            alert("Failed to close account: " + (error.response?.data || error.message));
+        } finally {
+            setClosing(false);
+        }
+    };
+
+    const calculateRequiredMonthlyContribution = () => {
+        if (!createForm.goalAmount || !createForm.targetDate) return 0;
+        const target = new Date(createForm.targetDate);
+        const now = new Date();
+        const months = (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth());
+
+        if (months <= 0) return 0;
+
+        const goal = parseFloat(createForm.goalAmount);
+        const initial = parseFloat(createForm.initialBalance) || 0;
+        const remaining = goal - initial;
+
+        if (remaining <= 0) return 0;
+
+        return (remaining / months).toFixed(2);
+    };
+
+    const getTimeRemaining = (dateStr) => {
+        if (!dateStr) return null;
+        const target = new Date(dateStr);
+        const now = new Date();
+        const diffTime = target - now;
+        if (diffTime <= 0) return "Goal Reached!";
+
+        const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        const months = Math.floor(days / 30);
+
+        if (months > 12) return `${Math.floor(months / 12)} Years ${months % 12} Months left`;
+        if (months > 0) return `${months} Months ${days % 30} Days left`;
+        return `${days} Days left`;
+    };
+
+    const handleSaveGoal = () => {
+        if (!newGoalAmount || parseFloat(newGoalAmount) <= 0) return;
+        const val = parseFloat(newGoalAmount);
+        setGoal(val);
+        localStorage.setItem(`savings_goal_${selectedAccount.id}`, val);
+        setIsSettingGoal(false);
+    };
+
+    const handleTransfer = async (e) => {
+        e.preventDefault();
+        setMessage(null);
+        if (!transferAmount || parseFloat(transferAmount) <= 0) return;
+        if (checkingAccount && parseFloat(transferAmount) > checkingAccount.balance) {
+            setMessage({ type: 'error', text: 'Insufficient funds.' });
             return;
         }
 
-        if (val > balance) {
-            setTransferStatus('error'); // Insufficient Funds
-            return;
+        setTransferring(true);
+        try {
+            await api.post('/api/transactions/transfer', {
+                senderAccountNumber: checkingAccount?.accountNumber,
+                receiverAccountNumber: selectedAccount.accountNumber,
+                amount: parseFloat(transferAmount),
+                note: 'Quick Save'
+            });
+            setMessage({ type: 'success', text: 'Saved successfully!' });
+            setTransferAmount('');
+            await fetchData(); // Refresh balances
+            // Re-select logic handled by effect, but might need manual update if object ref changes
+            // For now fetchData updates the list, we might need to find the selected one again to update balance displayed
+            const updated = (await api.get('/api/accounts')).data.find(a => a.id === selectedAccount.id);
+            if (updated) setSelectedAccount(updated);
+
+            setTimeout(() => setMessage(null), 3000);
+        } catch (error) {
+            setMessage({ type: 'error', text: 'Transfer failed.' });
+        } finally {
+            setTransferring(false);
         }
-
-        // Simulate success
-        setTransferStatus('success');
-        setTransferAmount('');
-        setTimeout(() => setTransferStatus('idle'), 3000);
     };
 
-    const calculateInterest = () => {
-        // Compound Interest Formula: A = P(1 + r/n)^(nt)
-        // Assuming monthly compounding (n=12)
-        const n = 12;
-        const r = rate / 100;
-        const P = amount;
-        const t = years;
+    const updateProjection = () => {
+        const data = [];
+        let balance = calcInitial;
+        const rate = 0.045; // 4.5% APY
+        const periodsPerYear = calcFreq;
+        const contributionPerPeriod = calcMonthly * (12 / calcFreq); // Approx logic
 
-        const A = P * Math.pow((1 + r / n), (n * t));
-        return A;
+        for (let year = 0; year <= calcYears; year++) {
+            data.push({ year: `Year ${year}`, amount: Math.round(balance) });
+            // Add interest + contributions for next year
+            for (let i = 0; i < 12; i++) {
+                balance += (balance * rate) / 12; // Monthly interest
+                if ((i + 1) % (12 / periodsPerYear) === 0) {
+                    balance += contributionPerPeriod;
+                }
+            }
+        }
+        setProjectionData(data);
     };
 
-    const finalAmount = calculateInterest();
-    const totalInterest = finalAmount - amount;
+    const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val || 0);
+
+    if (loading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center"><div className="w-16 h-16 border-4 border-slate-200 border-t-emerald-600 rounded-full animate-spin"></div></div>;
 
     return (
-        <div className="min-h-screen bg-slate-50 p-8 animate-fade-in">
-            <div className="max-w-6xl mx-auto space-y-8">
+        <div className="min-h-screen bg-slate-50 p-6 md:p-8 animate-fade-in pb-24">
+            <div className="max-w-7xl mx-auto space-y-8 mb-12">
 
+                {/* Header & Tabs */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Savings & Investments</h1>
-                        <p className="text-slate-500 mt-1">Grow your wealth with high-yield savings.</p>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Calculator Section */}
-                    <div className="lg:col-span-2 bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100">
-                        <div className="flex items-center gap-3 mb-6">
-                            <div className="p-3 bg-brand-50 text-brand-600 rounded-xl">
-                                <Calculator size={24} />
-                            </div>
-                            <h2 className="text-xl font-bold text-slate-900">Compound Interest Calculator</h2>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-                            <div className="space-y-6">
-                                <div>
-                                    <label className="block text-sm font-bold text-slate-700 mb-2">Initial Deposit</label>
-                                    <div className="relative">
-                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
-                                        <input
-                                            type="number"
-                                            value={amount}
-                                            onChange={(e) => setAmount(Number(e.target.value))}
-                                            className="w-full pl-8 pr-4 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-brand-500"
-                                        />
-                                        <input
-                                            type="range"
-                                            min="100" max="100000" step="100"
-                                            value={amount}
-                                            onChange={(e) => setAmount(Number(e.target.value))}
-                                            className="w-full mt-3 accent-brand-600"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-bold text-slate-700 mb-2">Time Period (Years)</label>
-                                    <div className="flex items-center gap-4">
-                                        <input
-                                            type="number"
-                                            value={years}
-                                            onChange={(e) => setYears(Number(e.target.value))}
-                                            className="w-24 px-4 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-brand-500"
-                                        />
-                                        <input
-                                            type="range"
-                                            min="1" max="30" step="1"
-                                            value={years}
-                                            onChange={(e) => setYears(Number(e.target.value))}
-                                            className="flex-1 accent-brand-600"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-bold text-slate-700 mb-2">APY (%)</label>
-                                    <div className="flex items-center gap-4">
-                                        <input
-                                            type="number"
-                                            value={rate}
-                                            onChange={(e) => setRate(Number(e.target.value))}
-                                            className="w-24 px-4 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-brand-500"
-                                        />
-                                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">Market Avg: 4.5%</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="bg-slate-900 text-white p-8 rounded-3xl flex flex-col justify-between">
-                                <div>
-                                    <p className="text-slate-400 font-medium mb-1">Total Balance after {years} years</p>
-                                    <h3 className="text-4xl font-bold tracking-tight text-emerald-400">
-                                        {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(finalAmount)}
-                                    </h3>
-                                    <div className="mt-4 pt-4 border-t border-slate-700">
-                                        <div className="flex justify-between text-sm mb-2">
-                                            <span className="text-slate-400">Initial Principal</span>
-                                            <span className="font-bold">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)}</span>
-                                        </div>
-                                        <div className="flex justify-between text-sm">
-                                            <span className="text-slate-400">Total Interest Earned</span>
-                                            <span className="font-bold text-emerald-400">+{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(totalInterest)}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button className="w-full mt-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold rounded-xl transition-colors flex items-center justify-center gap-2">
-                                    Start Saving Now <ArrowRight size={18} />
-                                </button>
-                            </div>
-                        </div>
+                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Savings</h1>
+                        <p className="text-slate-500 mt-1">Build your wealth securely.</p>
                     </div>
 
-                    {/* Right Column: Active Goals / Info */}
-                    <div className="space-y-6">
-
-                        {/* Quick Transfer to Savings */}
-                        <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
-                            <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-                                <PiggyBank size={20} className="text-brand-600" />
-                                Quick Save
-                            </h3>
-                            <div className="mb-4 text-sm text-slate-500 flex justify-between">
-                                <span>From Main Account:</span>
-                                <span className="font-bold text-slate-900">${balance.toLocaleString()}</span>
-                            </div>
-                            <form onSubmit={handleTransfer}>
-                                <div className="relative mb-4">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
-                                    <input
-                                        type="number"
-                                        placeholder="Amount"
-                                        value={transferAmount}
-                                        onChange={(e) => setTransferAmount(e.target.value)}
-                                        className="w-full pl-8 pr-4 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-brand-500"
-                                    />
-                                </div>
+                    {savingsAccounts.length > 0 && (
+                        <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                            {savingsAccounts.map(acc => (
                                 <button
-                                    type="submit"
-                                    className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition-colors"
+                                    key={acc.id}
+                                    onClick={() => setSelectedAccount(acc)}
+                                    className={`px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-all ${selectedAccount?.id === acc.id
+                                        ? 'bg-emerald-100 text-emerald-700 shadow-sm'
+                                        : 'text-slate-500 hover:bg-slate-50'
+                                        }`}
                                 >
-                                    Transfer to Vault
+                                    {acc.name || `Savings ...${acc.accountNumber.slice(-4)}`}
                                 </button>
-                            </form>
-
-                            {/* Validation Messages */}
-                            {transferStatus === 'error' && (
-                                <div className="mt-4 p-3 bg-red-50 text-red-600 rounded-xl flex items-center gap-2 text-sm font-bold animate-pulse">
-                                    <AlertCircle size={18} />
-                                    Insufficient Funds
-                                </div>
-                            )}
-                            {transferStatus === 'success' && (
-                                <div className="mt-4 p-3 bg-emerald-50 text-emerald-600 rounded-xl flex items-center gap-2 text-sm font-bold animate-fade-in">
-                                    <CheckCircle size={18} />
-                                    Saved! (Simulated)
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="bg-gradient-to-br from-purple-600 to-indigo-700 rounded-[2rem] p-8 text-white shadow-lg">
-                            <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6">
-                                <TrendingUp size={24} className="text-white" />
-                            </div>
-                            <h3 className="text-xl font-bold mb-2">Premium Savings</h3>
-                            <p className="text-purple-100 mb-6 text-sm">Unlock up to 5.25% APY with our Premium Metal plan. Join thousands of savers today.</p>
-                            <button className="w-full py-3 bg-white text-indigo-900 font-bold rounded-xl hover:bg-purple-50 transition-colors">
-                                Upgrade Plan
+                            ))}
+                            <button onClick={handleOpenCreateModal} className="px-3 py-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg ml-1 transition-colors">
+                                <Plus size={18} />
                             </button>
                         </div>
+                    )}
+                </div>
+            </div>
 
-                        <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
-                            <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-                                <Lock size={18} className="text-slate-400" />
-                                Locked Savings
-                            </h3>
-                            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 text-center">
-                                <PiggyBank size={32} className="text-slate-400 mx-auto mb-2" />
-                                <p className="text-sm text-slate-500 font-medium">No active locked vaults.</p>
-                                <button className="mt-3 text-xs font-bold text-brand-600 hover:underline">Create Vault</button>
+            {/* CREATE ACCOUNT MODAL */}
+            {showCreateModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+                        <button onClick={() => setShowCreateModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                            <X size={20} />
+                        </button>
+
+                        <h2 className="text-2xl font-bold text-slate-900 mb-1">Create Savings Account</h2>
+                        <p className="text-slate-500 text-sm mb-6">Set your goals and start saving.</p>
+
+                        <form onSubmit={handleCreateSubmit} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Name</label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={createForm.name}
+                                    onChange={e => setCreateForm({ ...createForm, name: e.target.value })}
+                                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium"
+                                    placeholder="e.g. Vacation Fund"
+                                />
                             </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Target Amount ($)</label>
+                                    <input
+                                        type="number"
+                                        value={createForm.goalAmount}
+                                        onChange={e => setCreateForm({ ...createForm, goalAmount: e.target.value })}
+                                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium"
+                                        placeholder="5000"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Target Date</label>
+                                    <input
+                                        type="date"
+                                        value={createForm.targetDate}
+                                        onChange={e => setCreateForm({ ...createForm, targetDate: e.target.value })}
+                                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-sm"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Initial Deposit ($)</label>
+                                <input
+                                    type="number"
+                                    value={createForm.initialBalance}
+                                    onChange={e => setCreateForm({ ...createForm, initialBalance: e.target.value })}
+                                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-700"
+                                    placeholder="0.00"
+                                />
+                            </div>
+
+                            {createForm.goalAmount && createForm.targetDate && (
+                                <div className="bg-emerald-50 p-4 rounded-xl flex items-start gap-3">
+                                    <Calculator size={18} className="text-emerald-600 mt-0.5" />
+                                    <div>
+                                        <p className="text-xs font-bold text-emerald-800 uppercase">Monthly Saving Plan</p>
+                                        <p className="text-sm text-emerald-700 mt-1">
+                                            You need to save <span className="font-bold">${calculateRequiredMonthlyContribution()}</span> per month to hit your goal.
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={creating}
+                                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-500/20 transition-all mt-4 disabled:opacity-70"
+                            >
+                                {creating ? 'Creating...' : 'Create Account'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* CLOSE ACCOUNT MODAL */}
+            {showCloseModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl relative text-center">
+                        <div className="mx-auto w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                            <AlertTriangle size={24} className="text-red-600" />
+                        </div>
+                        <h3 className="text-xl font-bold text-slate-900 mb-2">Close Account?</h3>
+                        <p className="text-slate-500 text-sm mb-6">
+                            Are you sure? Your remaining balance of <span className="font-bold text-slate-900">{formatCurrency(selectedAccount?.balance)}</span> will be transferred back to your checking account.
+                        </p>
+
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => setShowCloseModal(false)}
+                                className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleCloseAccount}
+                                disabled={closing}
+                                className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all disabled:opacity-70"
+                            >
+                                {closing ? 'Closing...' : 'Confirm Close'}
+                            </button>
                         </div>
                     </div>
                 </div>
-            </div>
+            )}
+
+            {savingsAccounts.length === 0 ? (
+                // --- STATE A: NO ACCOUNT ---
+                <div className="flex flex-col items-center justify-center text-center py-20 bg-white rounded-[2.5rem] shadow-sm border border-slate-100 max-w-4xl mx-auto">
+                    <div className="w-32 h-32 bg-emerald-50 rounded-full flex items-center justify-center mb-8 shadow-inner">
+                        <PiggyBank size={64} className="text-emerald-600" />
+                    </div>
+                    <h2 className="text-3xl font-bold text-slate-900 mb-4">Start Growing Your Future</h2>
+                    <p className="text-slate-500 max-w-md mx-auto mb-10 text-lg leading-relaxed">
+                        Open a high-yield savings account today and earn <span className="text-emerald-600 font-bold">4.50% APY</span>.
+                    </p>
+                    <button onClick={handleOpenCreateModal} disabled={creating} className="px-10 py-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-lg shadow-xl shadow-emerald-500/20 hover:-translate-y-1 transition-all disabled:opacity-70 flex items-center gap-3">
+                        {creating ? 'Creating...' : <>Open Savings Account <ArrowRight /></>}
+                    </button>
+                </div>
+            ) : (
+                // --- STATE B: DASHBOARD ---
+                // --- STATE B: DASHBOARD ---
+                <div className="max-w-7xl mx-auto">
+                    <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+
+                        {/* LEFT COLUMN */}
+                        <div className="xl:col-span-2 space-y-8">
+
+                            {/* OVERVIEW CARD */}
+                            <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-[2.5rem] p-10 text-white shadow-2xl relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
+                                <div className="relative z-10">
+                                    <div className="flex justify-between items-start mb-8">
+                                        <div>
+                                            <p className="text-emerald-100 font-medium tracking-wide mb-1">{selectedAccount?.name || 'Savings Account'}</p>
+                                            <h2 className="text-5xl font-bold tracking-tight">{formatCurrency(selectedAccount?.balance)}</h2>
+                                        </div>
+                                        <div className="bg-white/20 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 flex items-center gap-2">
+                                            <TrendingUp size={18} className="text-emerald-100" />
+                                            <span className="font-bold">4.50% APY</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Progress Bar Logic */}
+                                    {goal > 0 ? (
+                                        <>
+                                            <div className="flex justify-between text-sm font-medium text-emerald-100/80 mb-2">
+                                                <span>Progress to {formatCurrency(goal)}</span>
+                                                <span>{Math.min(100, ((selectedAccount?.balance || 0) / goal * 100)).toFixed(1)}%</span>
+                                            </div>
+                                            <div className="h-3 bg-black/20 rounded-full mb-4 overflow-hidden">
+                                                <div
+                                                    className="h-full bg-emerald-300 shadow-[0_0_15px_rgba(110,231,183,0.5)] transition-all duration-1000 ease-out"
+                                                    style={{ width: `${Math.max(0, Math.min(100, (selectedAccount?.balance || 0) / goal * 100))}%` }}
+                                                ></div>
+                                            </div>
+                                        </>
+                                    ) : selectedAccount && (selectedAccount.goalAmount || selectedAccount.targetDate) ? (
+                                        // BACKEND GOAL LOGIC
+                                        <>
+                                            <div className="flex justify-between text-sm font-medium text-emerald-100/80 mb-2">
+                                                <span>
+                                                    Progress to {selectedAccount.goalAmount ? formatCurrency(selectedAccount.goalAmount) : 'Goal'}
+                                                    {selectedAccount.targetDate && ` by ${new Date(selectedAccount.targetDate).toLocaleDateString()}`}
+                                                </span>
+                                                {selectedAccount.goalAmount ? (
+                                                    <span>{Math.min(100, ((selectedAccount.balance || 0) / selectedAccount.goalAmount * 100)).toFixed(1)}%</span>
+                                                ) : <span>On Track</span>}
+                                            </div>
+
+                                            {selectedAccount.goalAmount && (
+                                                <div className="h-3 bg-black/20 rounded-full mb-4 overflow-hidden">
+                                                    <div
+                                                        className="h-full bg-emerald-300 shadow-[0_0_15px_rgba(110,231,183,0.5)] transition-all duration-1000 ease-out"
+                                                        style={{ width: `${Math.max(0, Math.min(100, (selectedAccount.balance || 0) / selectedAccount.goalAmount * 100))}%` }}
+                                                    ></div>
+                                                </div>
+                                            )}
+
+                                            {selectedAccount.targetDate && (
+                                                <div className="inline-flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg text-sm text-emerald-50 backdrop-blur-sm">
+                                                    <Clock size={14} />
+                                                    <span>{getTimeRemaining(selectedAccount.targetDate)}</span>
+                                                </div>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <div className="mt-8">
+                                            {isSettingGoal ? (
+                                                <div className="flex items-center gap-2 animate-fade-in">
+                                                    <input
+                                                        type="number"
+                                                        autoFocus
+                                                        placeholder="Target Amount"
+                                                        value={newGoalAmount}
+                                                        onChange={e => setNewGoalAmount(e.target.value)}
+                                                        className="w-40 px-3 py-2 rounded-lg bg-white/20 text-white placeholder-emerald-200/50 border border-white/30 focus:outline-none focus:border-white"
+                                                    />
+                                                    <button onClick={handleSaveGoal} className="px-3 py-2 bg-emerald-400 text-teal-900 font-bold rounded-lg hover:bg-emerald-300">Set</button>
+                                                    <button onClick={() => setIsSettingGoal(false)} className="px-3 py-2 text-emerald-200 hover:text-white">Cancel</button>
+                                                </div>
+                                            ) : (
+                                                <button
+                                                    onClick={() => setIsSettingGoal(true)}
+                                                    className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 text-emerald-50 rounded-lg backdrop-blur-sm transition-colors font-medium border border-white/10"
+                                                >
+                                                    <Target size={16} /> Set a Savings Goal
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* CALCULATOR */}
+                            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100">
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                                        <Calculator size={24} />
+                                    </div>
+                                    <h3 className="text-xl font-bold text-slate-900">Variables & Projection</h3>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                                    <div className="space-y-6">
+                                        <div className="space-y-4">
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Initial Deposit</label>
+                                                <div className="relative mt-1">
+                                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                                    <input
+                                                        type="number"
+                                                        value={calcInitial}
+                                                        onChange={(e) => setCalcInitial(parseFloat(e.target.value) || 0)}
+                                                        className="w-full pl-8 pr-4 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-emerald-500"
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Contribution</label>
+                                                    <div className="relative mt-1">
+                                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                                        <input
+                                                            type="number"
+                                                            value={calcMonthly}
+                                                            onChange={(e) => setCalcMonthly(parseFloat(e.target.value) || 0)}
+                                                            className="w-full pl-6 pr-3 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-emerald-500"
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Freq</label>
+                                                    <select
+                                                        value={calcFreq}
+                                                        onChange={(e) => setCalcFreq(parseInt(e.target.value))}
+                                                        className="w-full mt-1 px-3 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                                                    >
+                                                        <option value={12}>Monthly</option>
+                                                        <option value={4}>Quarterly</option>
+                                                        <option value={1}>Annually</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Duration: {calcYears} Years</label>
+                                                <input
+                                                    type="range"
+                                                    min="1" max="30"
+                                                    value={calcYears}
+                                                    onChange={e => setCalcYears(parseInt(e.target.value))}
+                                                    className="w-full mt-2 accent-emerald-600 cursor-pointer"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-slate-900 rounded-2xl p-6 text-white h-full flex flex-col justify-between">
+                                        <div>
+                                            <p className="text-slate-400 text-sm font-medium mb-1">Projected Balance</p>
+                                            <h3 className="text-4xl font-bold text-emerald-400 tracking-tight">
+                                                {formatCurrency(projectionData[projectionData.length - 1]?.amount)}
+                                            </h3>
+                                            <p className="text-xs text-slate-500 mt-2">
+                                                Based on 4.5% APY and your regular contributions.
+                                            </p>
+                                        </div>
+                                        <div className="h-32 mt-4">
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <AreaChart data={projectionData}>
+                                                    <defs>
+                                                        <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                                                            <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <Tooltip
+                                                        contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', color: '#fff' }}
+                                                        itemStyle={{ color: '#34d399' }}
+                                                        formatter={(value) => formatCurrency(value)}
+                                                        labelStyle={{ color: '#94a3b8' }}
+                                                    />
+                                                    <Area type="monotone" dataKey="amount" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorAmount)" />
+                                                </AreaChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* CLOSE ACCOUNT BUTTON (Repositioned) */}
+                            <div className="flex justify-center mt-6">
+                                <button
+                                    onClick={() => setShowCloseModal(true)}
+                                    className="text-slate-400 hover:text-red-500 text-sm font-medium flex items-center gap-2 transition-colors py-2 px-4 rounded-lg hover:bg-red-50"
+                                >
+                                    <Trash2 size={16} /> Close Savings Account
+                                </button>
+                            </div>
+
+                        </div>
+
+                        {/* RIGHT COLUMN */}
+                        <div className="space-y-8">
+
+                            {/* QUICK TRANSFER */}
+                            <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
+                                <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-2">
+                                    <Plus size={24} className="text-emerald-600" /> Quick Transfer
+                                </h3>
+
+                                <div className="space-y-4">
+                                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex justify-between items-center">
+                                        <div>
+                                            <p className="text-xs text-slate-500 font-bold uppercase">From Checking</p>
+                                            <p className="font-bold text-slate-900 text-lg">{formatCurrency(checkingAccount?.balance)}</p>
+                                        </div>
+                                        <ArrowRight className="text-slate-300" size={20} />
+                                    </div>
+
+                                    <div className="relative">
+                                        <span className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                        <input
+                                            type="number"
+                                            value={transferAmount}
+                                            onChange={(e) => setTransferAmount(e.target.value)}
+                                            className="w-full p-4 pl-10 bg-white border border-slate-200 rounded-2xl font-bold text-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                                            placeholder="50.00"
+                                        />
+                                    </div>
+
+                                    <button
+                                        onClick={handleTransfer}
+                                        disabled={transferring || !checkingAccount}
+                                        className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50"
+                                    >
+                                        {transferring ? 'Processing...' : 'Transfer Funds'}
+                                    </button>
+                                </div>
+
+                                {message && (
+                                    <div className={`mt-4 p-3 rounded-xl flex items-center gap-2 font-medium text-sm animate-fade-in ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                                        {message.type === 'success' ? <CheckCircle size={18} /> : <ShieldCheck size={18} />}
+                                        {message.text}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* TRANSACTION HISTORY */}
+                            <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100 min-h-[400px]">
+                                <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-2">
+                                    <ArrowUpRight size={20} className="text-slate-400" /> Activity
+                                </h3>
+
+                                <div className="space-y-4">
+                                    {transactions.length === 0 ? (
+                                        <div className="text-center py-12 text-slate-400">
+                                            <p className="text-sm">No recent transactions</p>
+                                        </div>
+                                    ) : (
+                                        transactions.map(tx => {
+                                            const isDeposit = tx.receiverAccountNumber === selectedAccount.accountNumber;
+                                            return (
+                                                <div key={tx.id} className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-colors group">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDeposit ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+                                                            {isDeposit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+                                                        </div>
+                                                        <div>
+                                                            <p className="font-bold text-slate-900 text-sm">{isDeposit ? 'Deposit' : 'Withdrawal'}</p>
+                                                            <p className="text-xs text-slate-400">{new Date(tx.timestamp).toLocaleDateString()}</p>
+                                                        </div>
+                                                    </div>
+                                                    <span className={`font-bold text-sm ${isDeposit ? 'text-emerald-600' : 'text-slate-900'}`}>
+                                                        {isDeposit ? '+' : '-'}{formatCurrency(tx.amount)}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </div>
+
+
+
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

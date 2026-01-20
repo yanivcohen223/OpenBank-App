@@ -6,8 +6,6 @@ import com.banking.model.User;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
-import com.banking.repository.CardRepository;
-import com.banking.model.Card;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,7 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
@@ -33,16 +30,14 @@ public class TransactionController {
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
-    private final CardRepository cardRepository;
     private final com.banking.service.TransactionService transactionService;
 
     public TransactionController(UserRepository userRepository, AccountRepository accountRepository,
-            TransactionRepository transactionRepository, CardRepository cardRepository,
+            TransactionRepository transactionRepository,
             com.banking.service.TransactionService transactionService) {
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
-        this.cardRepository = cardRepository;
         this.transactionService = transactionService;
     }
 
@@ -94,5 +89,24 @@ public class TransactionController {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "Error fetching transactions: " + e.getMessage());
         }
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/transfer")
+    public ResponseEntity<?> transfer(@AuthenticationPrincipal UserDetails userDetails,
+            @org.springframework.web.bind.annotation.RequestBody com.banking.dto.Dtos.TransferRequest request) {
+        try {
+            transactionService.transfer(userDetails.getUsername(), request);
+            return ResponseEntity.ok("Transfer successful");
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Transfer failed");
+        }
+    }
+
+    @GetMapping("/history")
+    public List<Transaction> getRecentTransactions(@AuthenticationPrincipal UserDetails userDetails) {
+        return transactionService.getRecentTransactions(userDetails.getUsername());
     }
 }

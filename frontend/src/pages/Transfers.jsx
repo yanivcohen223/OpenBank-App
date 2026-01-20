@@ -1,38 +1,743 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
     Send, User, ArrowRight, CheckCircle, Shield,
-    Lock, Smartphone, AlertCircle, X, ChevronLeft
+    Lock, Smartphone, AlertCircle, X, ChevronLeft,
+    Globe, Landmark, History, Plus, ArrowUpRight, ArrowDownLeft
 } from 'lucide-react';
 import api from '../api/api';
+
+// --- HELPER COMPONENTS ---
+
+const ActionGrid = ({ formData, setFormData, setStep, resetForm }) => {
+    const actions = [
+        { id: 'INTERNAL', label: 'Internal Transfer', icon: User, color: 'bg-emerald-100 text-emerald-600', desc: 'Between your accounts' },
+        { id: 'INTERNATIONAL', label: 'International', icon: Globe, color: 'bg-purple-100 text-purple-600', desc: 'SWIFT / IBAN' },
+        { id: 'EXTERNAL', label: 'Bank Transfer', icon: Landmark, color: 'bg-blue-100 text-blue-600', desc: 'To local banks' },
+        { id: 'P2P', label: 'P2P Transfer', icon: Smartphone, color: 'bg-orange-100 text-orange-600', desc: 'To phone or email' }
+    ];
+
+    const handleSelect = (type) => {
+        resetForm();
+        setFormData(prev => ({ ...prev, type }));
+        setStep(2);
+    };
+
+    return (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
+            {actions.map(action => (
+                <button
+                    key={action.id}
+                    onClick={() => handleSelect(action.id)}
+                    className="flex flex-col items-center justify-center p-6 bg-white border border-slate-200 rounded-2xl hover:border-slate-300 hover:shadow-md transition-all text-center group h-full"
+                >
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${action.color} group-hover:scale-110 transition-transform`}>
+                        <action.icon size={24} />
+                    </div>
+                    <h3 className="font-bold text-slate-900">{action.label}</h3>
+                    <p className="text-xs text-slate-500 mt-1">{action.desc}</p>
+                </button>
+            ))}
+        </div>
+    );
+};
+
+const SmartPayees = ({ frequentPayees, setFormData, setStep, resetForm, onAddClick }) => {
+    const handleSelect = (payee) => {
+        resetForm();
+        setFormData(prev => ({
+            ...prev,
+            type: payee.type || 'EXTERNAL',
+            recipient: payee.name,
+            accountNumber: payee.accountNumber,
+            bankNumber: payee.bankNumber || '',
+            branchNumber: payee.branchNumber || '',
+            note: 'Transfer to ' + payee.name
+        }));
+        setStep(2);
+    };
+
+    return (
+        <div className="bg-white p-4 rounded-[2rem] shadow-sm border border-slate-100 h-full flex flex-col justify-center ">
+            <div className="flex justify-between items-center mb-4">
+                <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                    <History size={18} className="text-slate-400" /> Frequent Payees
+                </h3>
+            </div>
+            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+                <button
+                    onClick={onAddClick}
+                    className="flex flex-col items-center min-w-[80px] group"
+                >
+                    <div className="w-14 h-14 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 group-hover:border-emerald-500 group-hover:text-emerald-500 transition-all">
+                        <Plus size={24} />
+                    </div>
+                    <span className="text-xs font-bold text-slate-600 mt-2 group-hover:text-emerald-600">New</span>
+                </button>
+                {frequentPayees.map(payee => (
+                    <button
+                        key={payee.id}
+                        onClick={() => handleSelect(payee)}
+                        className="flex flex-col items-center min-w-[80px] group"
+                    >
+                        <div className="w-14 h-14 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-600 font-bold text-lg group-hover:bg-emerald-50 group-hover:text-emerald-600 group-hover:border-emerald-200 transition-all">
+                            {payee.name.charAt(0)}
+                        </div>
+                        <span className="text-xs font-medium text-slate-600 mt-2 truncate max-w-[80px]">{payee.name}</span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+};
+
+const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
+    const [form, setForm] = useState({ name: '', bankNumber: '', branchNumber: '', accountNumber: '' });
+
+    if (!isOpen) return null;
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        onSave(form);
+        onClose();
+        setForm({ name: '', bankNumber: '', branchNumber: '', accountNumber: '' });
+    };
+
+    return (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+            <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+                <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                    <X size={20} />
+                </button>
+                <h3 className="text-xl font-bold text-slate-900 mb-6">Add New Contact</h3>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Full Name</label>
+                        <input
+                            required
+                            type="text"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                            value={form.name}
+                            onChange={e => setForm({ ...form, name: e.target.value })}
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Bank No.</label>
+                            <input
+                                required
+                                type="text"
+                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                                value={form.bankNumber}
+                                onChange={e => setForm({ ...form, bankNumber: e.target.value })}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Branch No.</label>
+                            <input
+                                required
+                                type="text"
+                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                                value={form.branchNumber}
+                                onChange={e => setForm({ ...form, branchNumber: e.target.value })}
+                            />
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Number</label>
+                        <input
+                            required
+                            type="text"
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                            value={form.accountNumber}
+                            onChange={e => setForm({ ...form, accountNumber: e.target.value })}
+                        />
+                    </div>
+                    <button type="submit" className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 mt-2">
+                        Save Contact
+                    </button>
+                </form>
+            </div>
+        </div>
+    );
+};
+
+const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin, setPin, handlePinChange, isFundsInsufficient, handleTransfer, isLoading, error, availableAccounts }) => {
+
+    const renderFormFields = () => {
+        switch (formData.type) {
+            case 'INTERNAL':
+                return (
+                    <>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">To Account</label>
+                            <select
+                                value={formData.recipient}
+                                onChange={e => setFormData({ ...formData, recipient: e.target.value })}
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 appearance-none"
+                            >
+                                <option value="">Select Account</option>
+                                {availableAccounts?.filter(acc => acc.id !== activeAccount?.id).map(acc => (
+                                    <option key={acc.id} value={acc.accountNumber}>
+                                        {acc.name} (...{acc.accountNumber.slice(-4)})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                <input
+                                    type="number"
+                                    autoFocus
+                                    value={formData.amount}
+                                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    placeholder="0.00"
+                                />
+                            </div>
+                            {isFundsInsufficient() && (
+                                <p className="text-red-500 text-xs mt-1 font-bold flex items-center gap-1">
+                                    <AlertCircle size={12} /> Insufficient funds
+                                </p>
+                            )}
+                        </div>
+                    </>
+                );
+
+            case 'EXTERNAL': // Domestic
+                return (
+                    <>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Holder Full Name</label>
+                            <input
+                                type="text"
+                                value={formData.recipient}
+                                onChange={e => setFormData({ ...formData, recipient: e.target.value })}
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Bank No.</label>
+                                <input
+                                    type="text"
+                                    value={formData.bankNumber}
+                                    onChange={e => setFormData({ ...formData, bankNumber: e.target.value })}
+                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Branch No.</label>
+                                <input
+                                    type="text"
+                                    value={formData.branchNumber}
+                                    onChange={e => setFormData({ ...formData, branchNumber: e.target.value })}
+                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Number</label>
+                            <input
+                                type="text"
+                                value={formData.accountNumber}
+                                onChange={e => setFormData({ ...formData, accountNumber: e.target.value })}
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                <input
+                                    type="number"
+                                    value={formData.amount}
+                                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    placeholder="0.00"
+                                />
+                            </div>
+                            {isFundsInsufficient() && (
+                                <p className="text-red-500 text-xs mt-1 font-bold flex items-center gap-1">
+                                    <AlertCircle size={12} /> Insufficient funds
+                                </p>
+                            )}
+                        </div>
+                    </>
+                );
+
+            case 'INTERNATIONAL':
+                return (
+                    <>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Holder Full Name</label>
+                                <input
+                                    type="text"
+                                    value={formData.recipient}
+                                    onChange={e => setFormData({ ...formData, recipient: e.target.value })}
+                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Country</label>
+                                <input
+                                    type="text"
+                                    value={formData.country}
+                                    onChange={e => setFormData({ ...formData, country: e.target.value })}
+                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">IBAN</label>
+                            <input
+                                type="text"
+                                value={formData.iban}
+                                onChange={e => setFormData({ ...formData, iban: e.target.value })}
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 font-mono"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">SWIFT / BIC</label>
+                            <input
+                                type="text"
+                                value={formData.swift}
+                                onChange={e => setFormData({ ...formData, swift: e.target.value })}
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 font-mono"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                <input
+                                    type="number"
+                                    value={formData.amount}
+                                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    placeholder="0.00"
+                                />
+                            </div>
+                            {isFundsInsufficient() && (
+                                <p className="text-red-500 text-xs mt-1 font-bold flex items-center gap-1">
+                                    <AlertCircle size={12} /> Insufficient funds
+                                </p>
+                            )}
+                        </div>
+                    </>
+                );
+
+            case 'P2P':
+                return (
+                    <>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Email or Phone Number</label>
+                            <input
+                                type="text"
+                                placeholder="Enter phone or email"
+                                value={formData.recipient}
+                                onChange={e => setFormData({ ...formData, recipient: e.target.value })}
+                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <div className="relative">
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                <input
+                                    type="number"
+                                    value={formData.amount}
+                                    onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    placeholder="0.00"
+                                />
+                            </div>
+                            {isFundsInsufficient() && (
+                                <p className="text-red-500 text-xs mt-1 font-bold flex items-center gap-1">
+                                    <AlertCircle size={12} /> Insufficient funds
+                                </p>
+                            )}
+                        </div>
+                    </>
+                );
+
+            default:
+                return null;
+        }
+    };
+
+    // --- STEP 2: DETAILS ---
+    if (step === 2) {
+        return (
+            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up">
+                <h2 className="text-xl font-bold text-slate-900 mb-6">Transfer Details</h2>
+
+                <div className="space-y-6">
+                    {renderFormFields()}
+
+                    {/* Common Note Field */}
+                    <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Note / Reason</label>
+                        <input
+                            type="text"
+                            placeholder="Optional"
+                            value={formData.note}
+                            onChange={e => setFormData({ ...formData, note: e.target.value })}
+                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                        />
+                    </div>
+
+                    <button
+                        onClick={() => setStep(3)}
+                        disabled={!formData.amount || isFundsInsufficient()}
+                        className="w-full py-4 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 mt-4 flex items-center justify-center gap-2"
+                    >
+                        Continue <ArrowRight size={18} />
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    // --- STEP 3: REVIEW ---
+    if (step === 3) {
+        return (
+            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up">
+                <h2 className="text-xl font-bold text-slate-900 mb-6">Review Transfer</h2>
+                <div className="space-y-4 text-sm">
+                    <div className="flex justify-between py-2 border-b border-slate-100">
+                        <span className="text-slate-500">From</span>
+                        <span className="font-bold text-slate-900">{activeAccount?.name}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-100">
+                        <span className="text-slate-500">To</span>
+                        <span className="font-bold text-slate-900">{formData.recipient || formData.iban || formData.accountNumber}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-100">
+                        <span className="text-slate-500">Amount</span>
+                        <span className="font-bold text-slate-900 text-lg">${formData.amount}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-slate-100">
+                        <span className="text-slate-500">Type</span>
+                        <span className="font-bold text-slate-900">{formData.type}</span>
+                    </div>
+                    {formData.note && (
+                        <div className="flex justify-between py-2 border-b border-slate-100">
+                            <span className="text-slate-500">Note</span>
+                            <span className="font-medium text-slate-700">{formData.note}</span>
+                        </div>
+                    )}
+                </div>
+                <button
+                    onClick={() => setStep(4)}
+                    className="w-full py-4 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 transition-all mt-8 flex items-center justify-center gap-2"
+                >
+                    Confirm & Pay <Shield size={18} />
+                </button>
+            </div>
+        );
+    }
+
+    // --- STEP 4: PIN ---
+    if (step === 4) {
+        return (
+            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up text-center">
+                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <Lock size={32} className="text-slate-500" />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900 mb-2">Enter PIN</h2>
+                <p className="text-slate-500 text-sm mb-8">Please enter your 4-digit PIN to confirm.</p>
+
+                <div className="flex justify-center gap-4 mb-8">
+                    {pin.map((digit, i) => (
+                        <input
+                            key={i}
+                            id={`pin-${i}`}
+                            type="password"
+                            inputMode="numeric"
+                            maxLength="1"
+                            value={digit}
+                            onChange={e => handlePinChange(i, e.target.value)}
+                            className="w-14 h-16 text-center text-2xl font-bold border-2 border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none transition-all"
+                        />
+                    ))}
+                </div>
+
+                {error && <p className="text-red-500 text-sm font-bold mb-4 bg-red-50 p-3 rounded-lg">{error}</p>}
+
+                <button
+                    onClick={handleTransfer}
+                    disabled={isLoading || pin.join('').length < 4}
+                    className="w-full py-4 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg shadow-slate-900/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                    {isLoading ? 'Processing...' : 'Verify & Send'}
+                </button>
+            </div>
+        );
+    }
+
+    // --- STEP 5: SUCCESS ---
+    if (step === 5) {
+        return (
+            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up text-center">
+                <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <CheckCircle size={40} className="text-emerald-600" />
+                </div>
+                <h2 className="text-2xl font-bold text-slate-900 mb-2">Transfer Successful!</h2>
+                <p className="text-slate-500 mb-8">Your money is on its way.</p>
+                <button
+                    onClick={() => { setStep(1); setFormData({ amount: '', recipient: '', type: 'INTERNAL', note: '' }); }}
+                    className="w-full py-4 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors"
+                >
+                    Make Another Transfer
+                </button>
+            </div>
+        );
+    }
+
+    return null;
+};
+
+const InviteWidget = () => (
+    <div className="bg-gradient-to-br from-purple-600 to-indigo-700 rounded-[2rem] p-5 text-white shadow-lg relative overflow-hidden group hover:shadow-xl transition-all h-full flex flex-col justify-center">
+        <div className="relative z-10">
+            <h3 className="font-bold text-lg mb-1 flex items-center gap-2">
+                <Smartphone size={18} className="text-purple-200" /> Invite a Friend
+            </h3>
+            <p className="text-purple-100 text-xs mb-3 font-medium opacity-90">Get <span className="text-white font-bold">$50</span> when they sign up.</p>
+            <button className="bg-white text-purple-700 px-4 py-2 rounded-xl text-[10px] font-bold hover:bg-purple-50 transition-colors shadow-sm w-fit">
+                Invite Now
+            </button>
+        </div>
+        <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-full blur-2xl group-hover:scale-125 transition-transform duration-500"></div>
+    </div>
+);
+
+const RecentActivitySidebar = ({ recentTransactions }) => {
+    return (
+        <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100 h-full flex flex-col">
+            <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-2">
+                <History size={20} className="text-slate-400" /> Recent Activity
+            </h3>
+            <div className="space-y-4 flex-1 overflow-y-auto">
+                {recentTransactions.length === 0 ? (
+                    <div className="text-center py-10 text-slate-400 text-sm">No recent transactions</div>
+                ) : (
+                    recentTransactions.slice(0, 5).map(tx => (
+                        <div key={tx.id} className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-colors">
+                            <div className="flex items-center gap-3">
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tx.type === 'DEPOSIT' ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+                                    {tx.type === 'DEPOSIT' ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
+                                </div>
+                                <div className="text-left">
+                                    <p className="font-bold text-slate-900 text-sm">{tx.category || 'Transfer'}</p>
+                                    <p className="text-xs text-slate-400">{new Date(tx.timestamp).toLocaleDateString()}</p>
+                                </div>
+                            </div>
+                            <span className={`font-bold text-sm ${tx.type === 'DEPOSIT' ? 'text-emerald-600' : 'text-slate-900'}`}>
+                                {tx.type === 'DEPOSIT' ? '+' : '-'}${tx.amount}
+                            </span>
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+    );
+};
+
+// --- MAIN COMPONENT ---
 
 const Transfers = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
-    // Steps: 1=Select, 2=Details, 3=Review, 4=PIN, 5=Success
+    // Steps: 1=Dashboard/Select, 2=Details, 3=Review, 4=PIN, 5=Success
     const [step, setStep] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
+    const [activeAccount, setActiveAccount] = useState(null);
+    const [availableAccounts, setAvailableAccounts] = useState([]); // Store all accounts for internal transfer
+    const [recentTransactions, setRecentTransactions] = useState([]);
+    const [frequentPayees, setFrequentPayees] = useState([]);
 
-    const [formData, setFormData] = useState({
+    // New State for Payee Logic
+    const [manualPayees, setManualPayees] = useState([]);
+    const [isAddPayeeOpen, setIsAddPayeeOpen] = useState(false);
+
+    const initialFormState = {
         recipient: '',
         amount: '',
         note: '',
-        type: 'INTERNAL' // INTERNAL | EXTERNAL | PEER
-    });
+        type: 'INTERNAL',
+        iban: '',
+        swift: '',
+        bankName: '',
+        country: '',
+        bankNumber: '',
+        branchNumber: '',
+        accountNumber: ''
+    };
 
+    const [formData, setFormData] = useState(initialFormState);
     const [pin, setPin] = useState(['', '', '', '']);
 
-    // PIN Handling
+    // Fetch Payees on Mount
+    useEffect(() => {
+        const fetchPayees = async () => {
+            try {
+                const res = await api.get('/api/payees');
+                if (res.data) {
+                    setManualPayees(res.data.map(p => ({
+                        id: p.id,
+                        name: p.name,
+                        type: 'EXTERNAL', // Default to external for saved payees
+                        bankNumber: p.bankNumber,
+                        branchNumber: p.branchNumber,
+                        accountNumber: p.accountNumber,
+                        count: 50 // Priority over generic history, under pinned
+                    })));
+                }
+            } catch (err) {
+                console.error("Failed to fetch payees", err);
+            }
+        };
+        fetchPayees();
+        fetchAccountData();
+        fetchHistory();
+    }, []);
+
+    // ... (rest of useEffects) ...
+
+    // Handle Pre-fill from Navigation State (e.g. Deposit to specific account)
+    useEffect(() => {
+        if (location.state?.transferType || location.state?.type) {
+            // Support both old 'type' and new 'transferType' keys for backward compatibility/robustness
+            const type = location.state.transferType || location.state.type;
+            const targetId = location.state.targetAccountId;
+            const recipientAccountObj = location.state.recipientAccount; // Legacy support
+
+            // If we have a target ID, we need to find the account number from availableAccounts
+            // But availableAccounts might not be loaded yet. 
+            // However, we call fetchAccountData on mount. 
+            // We can rely on a check inside the render or a separate effect, but simplification:
+
+            let recipientNum = '';
+            let noteText = '';
+
+            if (targetId && availableAccounts.length > 0) {
+                const targetAcc = availableAccounts.find(a => a.id === targetId);
+                if (targetAcc) {
+                    recipientNum = targetAcc.accountNumber;
+                    noteText = `Deposit to ${targetAcc.name}`;
+                }
+            } else if (recipientAccountObj) {
+                recipientNum = recipientAccountObj.accountNumber;
+                noteText = `Deposit to ${recipientAccountObj.name}`;
+            }
+
+            setFormData(prev => ({
+                ...prev,
+                type: type === 'internal' ? 'INTERNAL' : type, // Normalize case
+                recipient: recipientNum,
+                note: noteText
+            }));
+
+            setStep(2); // Jump to Details step
+
+            // Clear state only if we actually handled it to prevent loop or persistent state issues
+            window.history.replaceState({}, document.title);
+        }
+    }, [location.state, availableAccounts]); // Add availableAccounts dependency so it runs when they load
+
+    // Reset form when going back to step 1
+    useEffect(() => {
+        if (step === 1) {
+            resetForm();
+        }
+    }, [step]);
+
+    const resetForm = () => {
+        setFormData(initialFormState);
+        setPin(['', '', '', '']);
+        setError('');
+    };
+
+    const fetchAccountData = async () => {
+        try {
+            const accRes = await api.get('/api/accounts');
+            if (accRes.data && accRes.data.length > 0) {
+                setAvailableAccounts(accRes.data);
+                // If checking account logic is preferred:
+                const checking = accRes.data.find(a => a.type === 'CHECKING');
+                setActiveAccount(checking || accRes.data[0]);
+            }
+        } catch (err) {
+            console.error("Failed to fetch accounts", err);
+        }
+    };
+
+    const fetchHistory = async () => {
+        try {
+            const res = await api.get('/transactions/history');
+            if (res.data) {
+                setRecentTransactions(res.data);
+                processFrequentPayees(res.data);
+            }
+        } catch (err) {
+            console.error("Failed to fetch history", err);
+        }
+    };
+
+    const processFrequentPayees = (txs) => {
+        const payees = {};
+        txs.forEach(tx => {
+            if (tx.type === 'TRANSFER' && tx.receiverAccountNumber) {
+                const key = tx.receiverAccountNumber;
+
+                let bankNum = '';
+                let branchNum = '';
+                let name = tx.category;
+                let type = 'INTERNAL';
+
+                if (tx.category && tx.category.includes('Bank:')) {
+                    type = 'EXTERNAL';
+                    const bankMatch = tx.category.match(/Bank:\s*(\d+)/);
+                    const branchMatch = tx.category.match(/Branch:\s*(\d+)/);
+                    const nameMatch = tx.category.match(/Name:\s*([^,]+)/);
+                    if (bankMatch) bankNum = bankMatch[1];
+                    if (branchMatch) branchNum = branchMatch[1];
+                    if (nameMatch) name = nameMatch[1].trim();
+                } else if (tx.category === 'Transfer') {
+                    name = `Account ${key}`;
+                }
+
+                if (!payees[key]) {
+                    payees[key] = {
+                        id: key,
+                        name: name,
+                        count: 0,
+                        type: type,
+                        bankNumber: bankNum,
+                        branchNumber: branchNum,
+                        accountNumber: key
+                    };
+                }
+                payees[key].count++;
+            }
+        });
+        setFrequentPayees(Object.values(payees).sort((a, b) => b.count - a.count).slice(0, 5));
+    };
+
     const handlePinChange = (index, value) => {
         if (value.length > 1) return;
         const newPin = [...pin];
         newPin[index] = value;
         setPin(newPin);
-
-        // Auto-focus next
         if (value && index < 3) {
             document.getElementById(`pin-${index + 1}`).focus();
         }
@@ -42,221 +747,92 @@ const Transfers = () => {
         setIsLoading(true);
         setError('');
 
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        try {
+            let receiver = formData.recipient;
+            if (formData.type === 'INTERNATIONAL') receiver = formData.iban;
+            if (formData.type === 'EXTERNAL') receiver = formData.accountNumber;
 
-        // Mock Success
-        // In real implementation: await api.post('/transfers', ...)
-        if (pin.join('') === '1234') { // Mock PIN validation
+            // Construct Note
+            let finalNote = formData.note || '';
+
+            // Append Domestic logic
+            if (formData.type === 'EXTERNAL') {
+                // Format: "Note | Bank: 12, Branch: 34, Name: Foo"
+                const domesticDetails = `Bank: ${formData.bankNumber}, Branch: ${formData.branchNumber}, Name: ${formData.recipient}`;
+                finalNote = finalNote ? `${finalNote} | ${domesticDetails}` : domesticDetails;
+            } else if (formData.type === 'INTERNATIONAL') {
+                // Append SWIFT if needed
+                const swiftInfo = `SWIFT: ${formData.swift}`;
+                finalNote = finalNote ? `${finalNote} | ${swiftInfo}` : swiftInfo;
+            } else if (!finalNote) {
+                finalNote = 'Transfer';
+            }
+
+            const payload = {
+                receiverAccountNumber: receiver,
+                amount: parseFloat(formData.amount),
+                note: finalNote
+            };
+
+            await api.post('/transactions/transfer', payload);
             setStep(5);
-        } else {
-            setError('Incorrect Security PIN. Please try again.');
+            fetchHistory();
+            fetchAccountData();
+        } catch (err) {
+            console.error(err);
+            setError(err.response?.data || 'Transfer failed. Try again.');
+        } finally {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     };
 
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    // Add Manual Payee with Backend Persistence
+    const handleSavePayee = async (newPayee) => {
+        try {
+            const payload = {
+                name: newPayee.name,
+                bankNumber: newPayee.bankNumber,
+                branchNumber: newPayee.branchNumber,
+                accountNumber: newPayee.accountNumber
+            };
+
+            const res = await api.post('/api/payees', payload);
+            if (res.data) {
+                const payeeObj = {
+                    id: res.data.id,
+                    name: res.data.name,
+                    type: 'EXTERNAL',
+                    bankNumber: res.data.bankNumber,
+                    branchNumber: res.data.branchNumber,
+                    accountNumber: res.data.accountNumber,
+                    count: 100 // High visibility
+                };
+                setManualPayees(prev => [payeeObj, ...prev]);
+            }
+        } catch (err) {
+            console.error("Failed to save payee", err);
+            // Optional: Show error toast
+        }
     };
 
-    const StepOne = () => (
-        <div className="space-y-6 animate-fade-in">
-            <div className="text-center mb-8">
-                <h2 className="text-2xl font-bold text-slate-900">Who are you sending money to?</h2>
-                <p className="text-slate-500">Select a recipient type to continue.</p>
-            </div>
+    const isFundsInsufficient = () => {
+        if (!activeAccount || !formData.amount) return false;
+        const amount = parseFloat(formData.amount);
+        if (isNaN(amount)) return false;
+        return amount > activeAccount.balance;
+    };
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                    { id: 'INTERNAL', label: 'My Accounts', icon: User, desc: 'Transfer between your accounts' },
-                    { id: 'PEER', label: 'Another Person', icon: Smartphone, desc: 'Send to a friend or family' },
-                    { id: 'EXTERNAL', label: 'Bank Account', icon: ArrowRight, desc: 'External bank transfer' },
-                ].map((type) => (
-                    <button
-                        key={type.id}
-                        onClick={() => { setFormData({ ...formData, type: type.id }); setStep(2); }}
-                        className="p-6 rounded-[2rem] bg-white border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 hover:bg-brand-50/30 transition-all text-left group"
-                    >
-                        <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mb-4 group-hover:bg-brand-100 group-hover:text-brand-600 transition-colors">
-                            <type.icon size={24} />
-                        </div>
-                        <h3 className="font-bold text-slate-900 mb-1">{type.label}</h3>
-                        <p className="text-xs text-slate-500">{type.desc}</p>
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
-
-    const StepTwo = () => (
-        <div className="max-w-md mx-auto space-y-6 animate-fade-in">
-            <div className="text-center mb-4">
-                <h2 className="text-2xl font-bold text-slate-900">Enter Details</h2>
-                <p className="text-slate-500">How much would you like to send?</p>
-            </div>
-
-            <div className="space-y-4">
-                <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2 pl-1">Recipient</label>
-                    <input
-                        type="text"
-                        value={formData.recipient}
-                        onChange={(e) => setFormData({ ...formData, recipient: e.target.value })}
-                        className="w-full p-4 bg-white border border-slate-200 rounded-2xl font-medium focus:ring-2 focus:ring-brand-500 outline-none"
-                        placeholder={formData.type === 'PEER' ? "Email or Phone" : "Account Number"}
-                    />
-                </div>
-
-                <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2 pl-1">Amount</label>
-                    <div className="relative">
-                        <span className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
-                        <input
-                            type="number"
-                            step="0.01"
-                            value={formData.amount}
-                            onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                            className="w-full p-4 pl-10 bg-white border border-slate-200 rounded-2xl font-bold text-lg text-slate-900 focus:ring-2 focus:ring-brand-500 outline-none"
-                            placeholder="0.00"
-                        />
-                    </div>
-                </div>
-
-                <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2 pl-1">Note (Optional)</label>
-                    <input
-                        type="text"
-                        value={formData.note}
-                        onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-                        className="w-full p-4 bg-white border border-slate-200 rounded-2xl font-medium focus:ring-2 focus:ring-brand-500 outline-none"
-                        placeholder="What is this for?"
-                    />
-                </div>
-            </div>
-
-            <button
-                onClick={() => setStep(3)}
-                disabled={!formData.recipient || !formData.amount}
-                className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-800 transition-colors shadow-lg shadow-slate-200"
-            >
-                Review Transfer
-            </button>
-
-            <button onClick={() => setStep(1)} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Cancel</button>
-        </div>
-    );
-
-    const StepThree = () => (
-        <div className="max-w-md mx-auto space-y-6 animate-fade-in">
-            <div className="text-center mb-6">
-                <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Send size={32} />
-                </div>
-                <h2 className="text-2xl font-bold text-slate-900">Review Transfer</h2>
-                <p className="text-slate-500">Please confirm the details below.</p>
-            </div>
-
-            <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 space-y-4">
-                <div className="flex justify-between items-center py-2 border-b border-slate-50">
-                    <span className="text-slate-500">Amount</span>
-                    <span className="text-2xl font-bold text-slate-900">{formatCurrency(formData.amount)}</span>
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-slate-50">
-                    <span className="text-slate-500">To</span>
-                    <span className="font-bold text-slate-900 text-right">{formData.recipient}</span>
-                </div>
-                <div className="flex justify-between items-center py-2 border-b border-slate-50">
-                    <span className="text-slate-500">Note</span>
-                    <span className="font-medium text-slate-900">{formData.note || '-'}</span>
-                </div>
-                <div className="flex justify-between items-center py-2">
-                    <span className="text-slate-500">Fee</span>
-                    <span className="font-bold text-emerald-600">Free</span>
-                </div>
-            </div>
-
-            <button
-                onClick={() => setStep(4)}
-                className="w-full py-4 bg-brand-600 text-white font-bold rounded-2xl hover:bg-brand-700 transition-colors shadow-lg shadow-brand-500/30 flex justify-center items-center gap-2"
-            >
-                Confirm & Send <ArrowRight size={20} />
-            </button>
-            <button onClick={() => setStep(2)} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Edit Details</button>
-        </div>
-    );
-
-    const StepFour = () => (
-        <div className="max-w-md mx-auto space-y-6 animate-fade-in text-center">
-            <div className="mb-8">
-                <div className="w-16 h-16 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Lock size={32} />
-                </div>
-                <h2 className="text-xl font-bold text-slate-900">Enter Security PIN</h2>
-                <p className="text-slate-500">Enter your 4-digit PIN to confirm.</p>
-            </div>
-
-            <div className="flex justify-center gap-4 mb-6">
-                {pin.map((digit, index) => (
-                    <input
-                        key={index}
-                        id={`pin-${index}`}
-                        type="password"
-                        maxLength="1"
-                        value={digit}
-                        onChange={(e) => handlePinChange(index, e.target.value)}
-                        className="w-14 h-14 rounded-xl border-2 border-slate-200 text-center text-2xl font-bold focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all"
-                    />
-                ))}
-            </div>
-
-            {error && <p className="text-red-500 text-sm font-bold animate-shake">{error}</p>}
-
-            <button
-                onClick={handleTransfer}
-                disabled={isLoading || pin.join('').length !== 4}
-                className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl disabled:opacity-50 hover:bg-slate-800 transition-colors shadow-lg flex justify-center items-center gap-2"
-            >
-                {isLoading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <ShieldCheck size={20} />}
-                {isLoading ? 'Verifying...' : 'Verify & Send'}
-            </button>
-            <button onClick={() => setStep(3)} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Back</button>
-
-            <p className="text-xs text-slate-400 mt-4">Hint: Use '1234' for demo.</p>
-        </div>
-    );
-
-    const StepFive = () => (
-        <div className="max-w-md mx-auto space-y-8 animate-fade-in text-center py-12">
-            <div className="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/20 animate-bounce">
-                <CheckCircle size={48} />
-            </div>
-
-            <div>
-                <h2 className="text-3xl font-bold text-slate-900 mb-2">Transfer Successful!</h2>
-                <p className="text-slate-500">You successfully sent <span className="text-slate-900 font-bold">{formatCurrency(formData.amount)}</span> to {formData.recipient}.</p>
-            </div>
-
-            <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">TRANSACTION ID</p>
-                <p className="font-mono text-slate-600">#TRX-{Math.floor(Math.random() * 1000000)}</p>
-            </div>
-
-            <button
-                onClick={() => {
-                    setStep(1);
-                    setFormData({ recipient: '', amount: '', note: '', type: 'INTERNAL' });
-                    setPin(['', '', '', '']);
-                }}
-                className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl hover:bg-slate-800 transition-colors shadow-lg"
-            >
-                Make Another Transfer
-            </button>
-            <button onClick={() => navigate('/dashboard')} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Back to Dashboard</button>
-        </div>
-    );
+    // Merge Payees for Display (Manual/Saved take precedence)
+    const displayedPayees = [...manualPayees, ...frequentPayees.filter(fp => !manualPayees.find(mp => mp.accountNumber === fp.accountNumber))].slice(0, 10);
 
     return (
-        <div className="min-h-screen bg-slate-50 p-8 animate-fade-in">
+        <div className="min-h-screen bg-slate-50 p-6 md:p-8 animate-fade-in pb-24 lg:pb-8">
+            <AddPayeeModal
+                isOpen={isAddPayeeOpen}
+                onClose={() => setIsAddPayeeOpen(false)}
+                onSave={handleSavePayee}
+            />
+
             <div className="max-w-7xl mx-auto space-y-8">
                 <header className="flex items-center gap-4">
                     {step > 1 && step < 5 && (
@@ -270,15 +846,66 @@ const Transfers = () => {
                     </div>
                 </header>
 
-                <div className="bg-white rounded-[2.5rem] p-8 md:p-12 shadow-sm border border-slate-100 min-h-[500px] flex items-center justify-center relative overflow-hidden">
-                    {/* Background decoration */}
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-brand-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-                    <div className="relative z-10 w-full">
-                        {step === 1 && <StepOne />}
-                        {step === 2 && <StepTwo />}
-                        {step === 3 && <StepThree />}
-                        {step === 4 && <StepFour />}
-                        {step === 5 && <StepFive />}
+                <div className="layout-container">
+                    <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
+                        {/* Left Column - Main Content (2/3) */}
+                        <div className="w-full lg:w-2/3 flex flex-col gap-12">
+                            {step === 1 ? (
+                                <>
+                                    <div className="h-[360px] flex flex-col">
+                                        <h2 className="text-xl font-bold text-slate-900 mb-4 px-1">Quick Actions</h2>
+                                        <div className="flex-1">
+                                            <ActionGrid
+                                                formData={formData}
+                                                setFormData={setFormData}
+                                                setStep={setStep}
+                                                resetForm={resetForm}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="h-[152px] shrink-0">
+                                        <SmartPayees
+                                            frequentPayees={displayedPayees}
+                                            setFormData={setFormData}
+                                            setStep={setStep}
+                                            resetForm={resetForm}
+                                            onAddClick={() => setIsAddPayeeOpen(true)}
+                                        />
+                                    </div>
+                                </>
+                            ) : (
+                                <WizardSteps
+                                    step={step}
+                                    setStep={setStep}
+                                    formData={formData}
+                                    setFormData={setFormData}
+                                    activeAccount={activeAccount}
+                                    pin={pin}
+                                    setPin={setPin}
+                                    handlePinChange={handlePinChange}
+                                    isFundsInsufficient={isFundsInsufficient}
+                                    handleTransfer={handleTransfer}
+                                    isLoading={isLoading}
+                                    error={error}
+                                    availableAccounts={availableAccounts}
+                                />
+                            )}
+                        </div>
+
+                        {/* Right Column - Sidebar (1/3) */}
+                        <div className="w-full lg:w-1/3 flex flex-col sticky top-8">
+
+                            <div className="flex flex-col h-[360px]">
+                                <div className="h-[44px] shrink-0"></div>
+                                <div className="flex-1 min-h-0">
+                                    <RecentActivitySidebar recentTransactions={recentTransactions} />
+                                </div>
+                            </div>
+                            <div className="h-12 shrink-0"></div>
+                            <div className="h-[152px] shrink-0">
+                                <InviteWidget />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

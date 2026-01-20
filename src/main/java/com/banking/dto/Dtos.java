@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public class Dtos {
 
@@ -373,15 +374,22 @@ public class Dtos {
         @NotBlank(message = "Receiver account number is required")
         private String receiverAccountNumber;
 
+        private String senderAccountNumber; // Optional: If null, uses default/primary
+
         @Min(value = 1, message = "Transfer amount must be at least 1")
         private BigDecimal amount;
+
+        private String note;
 
         public TransferRequest() {
         }
 
-        public TransferRequest(String receiverAccountNumber, BigDecimal amount) {
+        public TransferRequest(String receiverAccountNumber, String senderAccountNumber, BigDecimal amount,
+                String note) {
             this.receiverAccountNumber = receiverAccountNumber;
+            this.senderAccountNumber = senderAccountNumber;
             this.amount = amount;
+            this.note = note;
         }
 
         public static TransferRequestBuilder builder() {
@@ -396,6 +404,14 @@ public class Dtos {
             this.receiverAccountNumber = receiverAccountNumber;
         }
 
+        public String getSenderAccountNumber() {
+            return senderAccountNumber;
+        }
+
+        public void setSenderAccountNumber(String senderAccountNumber) {
+            this.senderAccountNumber = senderAccountNumber;
+        }
+
         public BigDecimal getAmount() {
             return amount;
         }
@@ -404,9 +420,19 @@ public class Dtos {
             this.amount = amount;
         }
 
+        public String getNote() {
+            return note;
+        }
+
+        public void setNote(String note) {
+            this.note = note;
+        }
+
         public static class TransferRequestBuilder {
             private String receiverAccountNumber;
+            private String senderAccountNumber;
             private BigDecimal amount;
+            private String note;
 
             TransferRequestBuilder() {
             }
@@ -416,18 +442,23 @@ public class Dtos {
                 return this;
             }
 
+            public TransferRequestBuilder senderAccountNumber(String senderAccountNumber) {
+                this.senderAccountNumber = senderAccountNumber;
+                return this;
+            }
+
             public TransferRequestBuilder amount(BigDecimal amount) {
                 this.amount = amount;
                 return this;
             }
 
-            public TransferRequest build() {
-                return new TransferRequest(receiverAccountNumber, amount);
+            public TransferRequestBuilder note(String note) {
+                this.note = note;
+                return this;
             }
 
-            public String toString() {
-                return "Dtos.TransferRequest.TransferRequestBuilder(receiverAccountNumber=" + this.receiverAccountNumber
-                        + ", amount=" + this.amount + ")";
+            public TransferRequest build() {
+                return new TransferRequest(receiverAccountNumber, senderAccountNumber, amount, note);
             }
         }
     }
@@ -444,17 +475,21 @@ public class Dtos {
 
         private String currency; // New field for FX logic
         private BigDecimal initialBalance; // New field for initial deposit
+        private LocalDate targetDate;
+        private BigDecimal goalAmount;
 
         public CreateAccountRequest() {
         }
 
         public CreateAccountRequest(String name, String type, String externalAccountId, String currency,
-                BigDecimal initialBalance) {
+                BigDecimal initialBalance, LocalDate targetDate, BigDecimal goalAmount) {
             this.name = name;
             this.type = type;
             this.externalAccountId = externalAccountId;
             this.currency = currency;
             this.initialBalance = initialBalance;
+            this.targetDate = targetDate;
+            this.goalAmount = goalAmount;
         }
 
         public static CreateAccountRequestBuilder builder() {
@@ -501,12 +536,30 @@ public class Dtos {
             this.initialBalance = initialBalance;
         }
 
+        public LocalDate getTargetDate() {
+            return targetDate;
+        }
+
+        public void setTargetDate(LocalDate targetDate) {
+            this.targetDate = targetDate;
+        }
+
+        public BigDecimal getGoalAmount() {
+            return goalAmount;
+        }
+
+        public void setGoalAmount(BigDecimal goalAmount) {
+            this.goalAmount = goalAmount;
+        }
+
         public static class CreateAccountRequestBuilder {
             private String name;
             private String type;
             private String externalAccountId;
             private String currency; // New
             private BigDecimal initialBalance; // New
+            private LocalDate targetDate;
+            private BigDecimal goalAmount;
 
             CreateAccountRequestBuilder() {
             }
@@ -536,14 +589,26 @@ public class Dtos {
                 return this;
             }
 
+            public CreateAccountRequestBuilder targetDate(LocalDate targetDate) {
+                this.targetDate = targetDate;
+                return this;
+            }
+
+            public CreateAccountRequestBuilder goalAmount(BigDecimal goalAmount) {
+                this.goalAmount = goalAmount;
+                return this;
+            }
+
             public CreateAccountRequest build() {
-                return new CreateAccountRequest(name, type, externalAccountId, currency, initialBalance);
+                return new CreateAccountRequest(name, type, externalAccountId, currency, initialBalance, targetDate,
+                        goalAmount);
             }
 
             public String toString() {
                 return "Dtos.CreateAccountRequest.CreateAccountRequestBuilder(name=" + this.name + ", type=" + this.type
                         + ", externalAccountId=" + this.externalAccountId + ", currency=" + this.currency
-                        + ", initialBalance=" + this.initialBalance + ")";
+                        + ", initialBalance=" + this.initialBalance + ", targetDate=" + this.targetDate
+                        + ", goalAmount=" + this.goalAmount + ")";
             }
         }
     }

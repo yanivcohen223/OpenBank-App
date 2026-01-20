@@ -1,18 +1,22 @@
 package com.banking.controller;
 
+import com.banking.model.Transaction;
 import com.banking.dto.Dtos;
 import com.banking.model.Account;
 import com.banking.model.AccountType;
 import com.banking.model.User;
 import com.banking.repository.AccountRepository;
+import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Random;
 
@@ -27,12 +31,14 @@ public class AccountController {
     private final AccountRepository accountRepository;
     private final UserRepository userRepository;
     private final com.banking.service.AccountService accountService;
+    private final TransactionRepository transactionRepository;
 
     public AccountController(AccountRepository accountRepository, UserRepository userRepository,
-            com.banking.service.AccountService accountService) {
+            com.banking.service.AccountService accountService, TransactionRepository transactionRepository) {
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
         this.accountService = accountService;
+        this.transactionRepository = transactionRepository;
     }
 
     @GetMapping
@@ -45,11 +51,11 @@ public class AccountController {
     }
 
     @PostMapping
+    @Transactional
     @SuppressWarnings("null")
     public ResponseEntity<?> createAccount(@AuthenticationPrincipal UserDetails userDetails,
             @RequestBody @Valid Dtos.CreateAccountRequest request) {
         try {
-            @SuppressWarnings("null")
             User user = userRepository.findByEmail(userDetails.getUsername())
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -103,7 +109,8 @@ public class AccountController {
                 currency = request.getCurrency();
             }
 
-            BigDecimal balance = request.getInitialBalance() != null ? request.getInitialBalance() : BigDecimal.ZERO;
+            BigDecimal initialBalance = request.getInitialBalance() != null ? request.getInitialBalance()
+                    : BigDecimal.ZERO;
 
             // --- enforce limits ---
             long currentCount;
@@ -148,15 +155,50 @@ public class AccountController {
             }
             // ----------------------
 
+            // Initial Account Object
             Account account = Account.builder()
                     .user(user)
                     .name(request.getName())
                     .type(type)
                     .accountNumber(accountNumber)
-                    .balance(balance)
+                    .balance(BigDecimal.ZERO) // Start with zero, add funds if needed
                     .currency(currency)
                     .isFrozen(false)
+                    .targetDate(request.getTargetDate())
+                    .goalAmount(request.getGoalAmount())
                     .build();
+
+            // REAL FUND TRANSFER LOGIC for Initial Deposit
+            if (initialBalance.compareTo(BigDecimal.ZERO) > 0) {
+                // 1. Find Primary Checking
+                Account checkingAccount = accountRepository.findByUserId(user.getId()).stream()
+                        .filter(a -> a.getType() == AccountType.CHECKING)
+                        .findFirst()
+                        .orElseThrow(() -> new RuntimeException("No Checking Account found to fund initial deposit."));
+
+                // 2. Validate Funds
+                if (checkingAccount.getBalance().compareTo(initialBalance) < 0) {
+                    return ResponseEntity.badRequest()
+                            .body("Insufficient funds in Main Checking Account for initial deposit.");
+                }
+
+                // 3. Deduct from Checking
+                checkingAccount.setBalance(checkingAccount.getBalance().subtract(initialBalance));
+                accountRepository.save(checkingAccount);
+
+                // 4. Set Balance on New Account
+                account.setBalance(initialBalance);
+
+                // 5. Record Transaction
+                Transaction transaction = new Transaction();
+                transaction.setSenderAccountNumber(checkingAccount.getAccountNumber());
+                transaction.setReceiverAccountNumber(account.getAccountNumber());
+                transaction.setAmount(initialBalance);
+                transaction.setTimestamp(LocalDateTime.now());
+                transaction.setType(Transaction.TransactionType.TRANSFER);
+                transaction.setCategory("Initial Deposit");
+                transactionRepository.save(transaction);
+            }
 
             Account savedAccount = accountRepository.save(account);
             return ResponseEntity.ok(savedAccount);
@@ -168,34 +210,19 @@ public class AccountController {
         }
     }
 
-    // Prevent deleting the MAIN account (first one or specific type?)
-    // For now, let's say one cannot delete their last remaining account.
     @DeleteMapping("/{id}")
     @SuppressWarnings("null")
     public ResponseEntity<?> closeAccount(@AuthenticationPrincipal UserDetails userDetails, @PathVariable Long id) {
-        User user = userRepository.findByEmail(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        try {
+            User user = userRepository.findByEmail(userDetails.getUsername())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
 
-        Account account = accountRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+            String message = accountService.deleteAccount(id, user);
+            return ResponseEntity.ok(message);
 
-        if (!account.getUser().getId().equals(user.getId())) {
-            return ResponseEntity.status(403).body("Unauthorized");
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
-
-        // Protection: Don't delete if it's the only account
-        if (accountRepository.findByUserId(user.getId()).size() <= 1) {
-            return ResponseEntity.badRequest().body("Cannot close your only remaining account.");
-        }
-
-        // Protection: Don't delete if balance > 0
-        if (account.getBalance().compareTo(BigDecimal.ZERO) > 0) {
-            return ResponseEntity.badRequest()
-                    .body("Cannot close account with positive balance. Please transfer funds first.");
-        }
-
-        accountRepository.delete(account);
-        return ResponseEntity.ok("Account closed successfully");
     }
 
     private String generateAccountNumber() {

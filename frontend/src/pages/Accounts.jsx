@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Wallet, MoreHorizontal, Plus, ShieldCheck, ArrowRight, X, Trash2, CreditCard, ChevronDown, Building, Briefcase, Globe, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/api';
@@ -118,6 +119,60 @@ const Accounts = () => {
         }
     };
 
+    const navigate = useNavigate();
+
+    // Withdraw Modal State
+    const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+    const [activeWithdrawAccount, setActiveWithdrawAccount] = useState(null);
+    const [withdrawAmount, setWithdrawAmount] = useState('');
+    const [withdrawLoading, setWithdrawLoading] = useState(false);
+
+    const handleDeposit = (acc) => {
+        navigate('/transfers', {
+            state: {
+                transferType: 'INTERNAL',
+                targetAccountId: acc.id
+            }
+        });
+    };
+
+    const handleWithdrawClick = (acc) => {
+        setActiveWithdrawAccount(acc);
+        setShowWithdrawModal(true);
+        setWithdrawAmount('');
+    };
+
+    const submitWithdraw = async (e) => {
+        e.preventDefault();
+        if (!activeWithdrawAccount) return;
+
+        const amount = parseFloat(withdrawAmount);
+        if (!amount || amount <= 0) return alert("Please enter a valid amount");
+        if (amount > activeWithdrawAccount.balance) return alert("Insufficient funds");
+
+        setWithdrawLoading(true);
+        try {
+            const mainAccount = accounts.find(a => a.type === 'CHECKING');
+            if (!mainAccount) throw new Error("Main account not found");
+
+            await api.post('/api/transactions/transfer', {
+                senderAccountNumber: activeWithdrawAccount.accountNumber,
+                receiverAccountNumber: mainAccount.accountNumber,
+                amount: amount,
+                note: `Withdrawal from ${activeWithdrawAccount.name}`
+            });
+
+            await fetchData(); // Refresh balances
+            setShowWithdrawModal(false);
+            alert("Withdrawal successful!");
+        } catch (error) {
+            console.error(error);
+            alert(error.response?.data || "Withdrawal failed");
+        } finally {
+            setWithdrawLoading(false);
+        }
+    };
+
     const formatCurrency = (amount, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
 
     // Color mapping based on type
@@ -222,9 +277,28 @@ const Accounts = () => {
                                         </p>
                                     </div>
 
+                                    {/* Action Buttons (For Non-Main Accounts) */}
+                                    {!isMain && (
+                                        <div className="mt-6 flex gap-2 z-10 relative">
+                                            <button
+                                                onClick={() => handleDeposit(acc)}
+                                                className="flex-1 py-2 px-3 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                            >
+                                                <ArrowRight size={14} className="rotate-45" /> Deposit
+                                            </button>
+                                            <button
+                                                onClick={() => handleWithdrawClick(acc)}
+                                                className="flex-1 py-2 px-3 bg-slate-50 text-slate-600 hover:bg-slate-100 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                            >
+                                                <ArrowRight size={14} className="-rotate-[135deg]" /> Withdraw
+                                            </button>
+                                        </div>
+                                    )}
+
+
                                     {/* Linked Instruments (Cards) */}
                                     {linkedCards.length > 0 && (
-                                        <div className="mt-6 pt-4 border-t border-slate-100 z-10 relative">
+                                        <div className="mt-4 pt-4 border-t border-slate-100 z-10 relative">
                                             <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-3">Linked Cards</p>
                                             <div className="space-y-2">
                                                 {linkedCards.map(card => (
@@ -251,6 +325,60 @@ const Accounts = () => {
                     </div>
                 )}
             </div>
+
+            {/* Quick Withdraw Modal */}
+            {showWithdrawModal && activeWithdrawAccount && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-[2rem] w-full max-w-sm p-8 shadow-2xl animate-fade-in-up relative overflow-hidden text-center">
+                        <button
+                            onClick={() => setShowWithdrawModal(false)}
+                            className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors"
+                        >
+                            <X size={24} />
+                        </button>
+
+                        <div className="mb-6">
+                            <div className="w-16 h-16 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <ArrowRight size={32} className="-rotate-[135deg]" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-slate-900">Withdraw Funds</h2>
+                            <p className="text-slate-500 text-sm mt-1">Move money to Main Account.</p>
+                        </div>
+
+                        <form onSubmit={submitWithdraw} className="space-y-6">
+                            <div className="bg-slate-50 p-4 rounded-xl text-left border border-slate-100">
+                                <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-1">From</p>
+                                <p className="font-bold text-slate-900">{activeWithdrawAccount.name}</p>
+                                <p className="text-xs text-slate-500">Balance: {formatCurrency(activeWithdrawAccount.balance, activeWithdrawAccount.currency)}</p>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-slate-900 mb-2 text-left">Amount</label>
+                                <div className="relative">
+                                    <span className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                                    <input
+                                        type="number"
+                                        step="0.01"
+                                        autoFocus
+                                        className="w-full p-4 pl-10 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900 outline-none font-bold text-xl"
+                                        placeholder="0.00"
+                                        value={withdrawAmount}
+                                        onChange={(e) => setWithdrawAmount(e.target.value)}
+                                    />
+                                </div>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={withdrawLoading || !withdrawAmount}
+                                className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all shadow-lg active:scale-[0.98] disabled:opacity-50"
+                            >
+                                {withdrawLoading ? 'Processing...' : 'Confirm Withdrawal'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {showAddModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">

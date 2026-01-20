@@ -3,6 +3,7 @@ package com.banking.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Entity
 public class Account {
@@ -35,11 +36,17 @@ public class Account {
     @Column(name = "currency", nullable = true)
     private String currency = "USD";
 
+    @Column(name = "target_date")
+    private LocalDate targetDate;
+
+    @Column(name = "goal_amount")
+    private BigDecimal goalAmount;
+
     public Account() {
     }
 
     public Account(Long id, String accountNumber, String name, AccountType type, BigDecimal balance, User user,
-            Boolean isFrozen, String currency) {
+            Boolean isFrozen, String currency, LocalDate targetDate, BigDecimal goalAmount) {
         this.id = id;
         this.accountNumber = accountNumber;
         this.name = name;
@@ -48,6 +55,8 @@ public class Account {
         this.user = user;
         this.isFrozen = isFrozen != null ? isFrozen : false;
         this.currency = currency != null ? currency : "USD";
+        this.targetDate = targetDate;
+        this.goalAmount = goalAmount;
     }
 
     public static AccountBuilder builder() {
@@ -118,6 +127,22 @@ public class Account {
         this.currency = currency;
     }
 
+    public LocalDate getTargetDate() {
+        return targetDate;
+    }
+
+    public void setTargetDate(LocalDate targetDate) {
+        this.targetDate = targetDate;
+    }
+
+    public BigDecimal getGoalAmount() {
+        return goalAmount;
+    }
+
+    public void setGoalAmount(BigDecimal goalAmount) {
+        this.goalAmount = goalAmount;
+    }
+
     public static class AccountBuilder {
         private Long id;
         private String accountNumber;
@@ -127,6 +152,8 @@ public class Account {
         private User user;
         private Boolean isFrozen;
         private String currency;
+        private LocalDate targetDate;
+        private BigDecimal goalAmount;
 
         AccountBuilder() {
         }
@@ -171,14 +198,26 @@ public class Account {
             return this;
         }
 
+        public AccountBuilder targetDate(LocalDate targetDate) {
+            this.targetDate = targetDate;
+            return this;
+        }
+
+        public AccountBuilder goalAmount(BigDecimal goalAmount) {
+            this.goalAmount = goalAmount;
+            return this;
+        }
+
         public Account build() {
-            return new Account(id, accountNumber, name, type, balance, user, isFrozen, currency);
+            return new Account(id, accountNumber, name, type, balance, user, isFrozen, currency, targetDate,
+                    goalAmount);
         }
 
         public String toString() {
             return "Account.AccountBuilder(id=" + this.id + ", accountNumber=" + this.accountNumber + ", name="
                     + this.name + ", type=" + this.type + ", balance=" + this.balance + ", user=" + this.user
-                    + ", isFrozen=" + this.isFrozen + ", currency=" + this.currency + ")";
+                    + ", isFrozen=" + this.isFrozen + ", currency=" + this.currency + ", targetDate=" + this.targetDate
+                    + ", goalAmount=" + this.goalAmount + ")";
         }
     }
 }

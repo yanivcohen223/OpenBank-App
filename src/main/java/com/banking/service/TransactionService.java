@@ -35,13 +35,23 @@ public class TransactionService {
         @SuppressWarnings("null")
         @Transactional
         public void transfer(String senderEmail, Dtos.TransferRequest request) {
-                @SuppressWarnings("null")
                 User sender = userRepository.findByEmail(senderEmail)
                                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-                Account senderAccount = accountRepository.findByUserId(sender.getId())
-                                .stream().findFirst()
-                                .orElseThrow(() -> new RuntimeException("Sender account not found"));
+                Account senderAccount;
+                if (request.getSenderAccountNumber() != null && !request.getSenderAccountNumber().isEmpty()) {
+                        senderAccount = accountRepository.findByAccountNumber(request.getSenderAccountNumber())
+                                        .orElseThrow(() -> new RuntimeException("Sender account not found"));
+
+                        // Security Check: Ensure account belongs to user
+                        if (!senderAccount.getUser().getId().equals(sender.getId())) {
+                                throw new RuntimeException("Unauthorized transfer source");
+                        }
+                } else {
+                        senderAccount = accountRepository.findByUserId(sender.getId())
+                                        .stream().findFirst()
+                                        .orElseThrow(() -> new RuntimeException("Sender account not found"));
+                }
 
                 @SuppressWarnings("null")
                 Account receiverAccount = accountRepository.findByAccountNumber(request.getReceiverAccountNumber())
@@ -72,7 +82,8 @@ public class TransactionService {
                                 .amount(request.getAmount())
                                 .timestamp(LocalDateTime.now())
                                 .type(Transaction.TransactionType.TRANSFER)
-                                .category("Transfer")
+                                .category(request.getNote() != null && !request.getNote().isEmpty() ? request.getNote()
+                                                : "Transfer")
                                 .build();
 
                 transactionRepository.save(transaction);
@@ -83,5 +94,17 @@ public class TransactionService {
         public List<Transaction> getTransactionsByCard(Long cardId) {
                 List<Transaction> transactions = transactionRepository.findByCardIdOrderByTimestampDesc(cardId);
                 return transactions != null ? transactions : Collections.emptyList();
+        }
+
+        @SuppressWarnings("null")
+        public List<Transaction> getRecentTransactions(String email) {
+                User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+                // For simplicity, we fetch transactions for the user's first account.
+                // In a real app, we might aggregate all accounts or take an accountId as param.
+                Account account = accountRepository.findByUserId(user.getId()).stream().findFirst()
+                                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+                return transactionRepository.findTop10BySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(
+                                account.getAccountNumber(), account.getAccountNumber());
         }
 }
