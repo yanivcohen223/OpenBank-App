@@ -7,6 +7,7 @@
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/AuthController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/CardController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/NotificationController.java
+/Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/PayeeController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/TransactionController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/UserController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/dto/CardDTO.java
@@ -19,6 +20,7 @@
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/model/CardStatus.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/model/CardType.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/model/Notification.java
+/Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/model/Payee.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/model/Role.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/model/Transaction.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/model/User.java
@@ -28,6 +30,7 @@
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/repository/AuditLogRepository.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/repository/CardRepository.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/repository/NotificationRepository.java
+/Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/repository/PayeeRepository.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/repository/TransactionRepository.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/repository/UserRepository.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/repository/package-info.java
