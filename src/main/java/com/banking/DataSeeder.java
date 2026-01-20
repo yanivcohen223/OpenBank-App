@@ -22,14 +22,17 @@ public class DataSeeder implements CommandLineRunner {
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
+    private final com.banking.repository.CardRepository cardRepository;
     private final AuthService authService;
     private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(UserRepository userRepository, AccountRepository accountRepository,
-            TransactionRepository transactionRepository, AuthService authService, PasswordEncoder passwordEncoder) {
+            TransactionRepository transactionRepository, com.banking.repository.CardRepository cardRepository,
+            AuthService authService, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.accountRepository = accountRepository;
         this.transactionRepository = transactionRepository;
+        this.cardRepository = cardRepository;
         this.authService = authService;
         this.passwordEncoder = passwordEncoder;
     }
@@ -37,6 +40,22 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @SuppressWarnings("null")
     public void run(String... args) throws Exception {
+        // 0. Data Cleanup (Fix NULL columns for constraints)
+        cardRepository.findAll().forEach(card -> {
+            boolean updated = false;
+            if (card.getStatus() == null) {
+                card.setStatus(com.banking.model.CardStatus.ACTIVE);
+                updated = true;
+            }
+            if (card.getMonthlySpending() == null) {
+                card.setMonthlySpending(BigDecimal.ZERO);
+                updated = true;
+            }
+            if (updated) {
+                cardRepository.save(card);
+            }
+        });
+
         // 1. Initial Data Seeding (only if DB is empty)
         if (userRepository.count() == 0) {
             System.out.println("Seeding Initial Data...");

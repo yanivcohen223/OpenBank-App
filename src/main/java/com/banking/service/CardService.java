@@ -31,10 +31,13 @@ public class CardService {
     @SuppressWarnings("null")
     public Card createCard(Long userId, Long accountId, CardType type) {
 
-        // Validate Limit (Max 4 cards)
+        // Validate Limit (Max 4 cards with ACTIVE or FROZEN status)
         List<Card> existingCards = cardRepository.findByAccount_User_Id(userId);
-        if (existingCards.size() >= 4) {
-            throw new RuntimeException("Card limit reached (4/4)");
+        long activeCount = existingCards.stream()
+                .filter(c -> c.getStatus() == CardStatus.ACTIVE || c.getStatus() == CardStatus.FROZEN)
+                .count();
+        if (activeCount >= 4) {
+            throw new RuntimeException("Card limit reached (4/4 active or frozen cards)");
         }
 
         Account account = accountRepository.findById(accountId)
@@ -129,5 +132,23 @@ public class CardService {
             cardNumber = sb.toString();
         } while (cardRepository.findByCardNumber(cardNumber).isPresent());
         return cardNumber;
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public void updateCardLimit(Long cardId, BigDecimal newLimit, Long userId) {
+        System.out.println("CardService: Updating limit for card " + cardId + " to " + newLimit);
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new RuntimeException("Card not found"));
+
+        if (!card.getAccount().getUser().getId().equals(userId)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        if (newLimit == null || newLimit.compareTo(BigDecimal.ZERO) < 0) {
+            throw new RuntimeException("Invalid limit");
+        }
+
+        card.setSpendingLimit(newLimit);
+        cardRepository.saveAndFlush(card); // Force immediate flush
     }
 }

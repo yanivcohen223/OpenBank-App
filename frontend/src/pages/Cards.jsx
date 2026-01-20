@@ -17,6 +17,16 @@ const Cards = () => {
     const [isTxLoading, setIsTxLoading] = useState(false);
     const [isActionProcessing, setIsActionProcessing] = useState(false);
 
+    // Filtering Logic
+    const activeCards = cards.filter(c => c.status === 'ACTIVE' || c.status === 'FROZEN');
+    const inactiveCards = cards.filter(c => c.status === 'CANCELED' || c.status === 'EXPIRED');
+
+    // Helper to format 16-digit card number with dashes
+    const formatCardNumberWithDashes = (number) => {
+        if (!number) return '';
+        return number.toString().match(/.{1,4}/g).join('-');
+    };
+
     // Modal States
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -42,18 +52,23 @@ const Cards = () => {
     }, []);
 
     useEffect(() => {
-        if (cards.length > 0) {
-            fetchTransactions(cards[activeIndex].id);
+        if (activeCards.length > 0) {
+            // Ensure activeIndex is within bounds after filtering
+            if (activeIndex >= activeCards.length) {
+                setActiveIndex(0);
+            }
+            fetchTransactions(activeCards[activeIndex].id);
         }
-    }, [activeIndex, cards]);
+    }, [activeIndex, cards, activeCards.length]);
 
     const fetchCards = async () => {
         try {
             const res = await api.get('/api/cards');
-            setCards(res.data);
+            setCards(res.data || []);
             setIsLoading(false);
         } catch (err) {
             console.error("Failed to fetch cards", err);
+            setCards([]);
             setIsLoading(false);
         }
     };
@@ -76,9 +91,10 @@ const Cards = () => {
         setIsTxLoading(true);
         try {
             const res = await api.get(`/api/transactions/card/${cardId}`);
-            setTransactions(res.data);
+            setTransactions(res.data || []);
         } catch (err) {
             console.error("Failed to fetch transactions", err);
+            setTransactions([]);
         } finally {
             setIsTxLoading(false);
         }
@@ -110,6 +126,9 @@ const Cards = () => {
                 c.id === card.id ? { ...c, status: updatedStatus } : c
             );
             setCards(updatedCards);
+
+            // If freezing/unfreezing, re-fetch transactions for safety or trust local state
+            // No shift in carousel needed for freeze
         } catch (err) {
             alert(err.response?.data || "Failed to update card status");
             fetchCards();
@@ -120,26 +139,28 @@ const Cards = () => {
 
     const handleUpdateLimit = async (e) => {
         e.preventDefault();
-        const card = cards[activeIndex];
+        const card = activeCards[activeIndex];
         const limitValue = Number(newLimit);
-        if (!newLimit || isNaN(limitValue) || limitValue < 0) return alert("Invalid limit");
+
+        if (!newLimit || isNaN(limitValue) || limitValue < 0) {
+            return alert("Invalid limit");
+        }
 
         setIsActionProcessing(true);
         try {
-            const res = await api.patch(`/api/cards/${card.id}/limit`, { limit: limitValue });
-            const updatedLimitValue = res.data;
+            // המפתח שנשלח לשרת הוא 'limit' כפי שה-API מצפה
+            await api.patch(`/api/cards/${card.id}/limit`, { limit: limitValue });
 
-            // Update local state for immediate feedback
-            const updatedCards = cards.map(c =>
-                c.id === card.id ? { ...c, limit: updatedLimitValue } : c
-            );
-            setCards(updatedCards);
+            // עדכון השדה 'limit' במערך המקומי כדי שהשינוי יופיע מיד
+            setCards(prevCards => prevCards.map(c =>
+                c.id === card.id ? { ...c, limit: limitValue } : c
+            ));
 
             setIsLimitModalOpen(false);
             setNewLimit('');
         } catch (err) {
-            alert("Failed to update limit");
-            fetchCards();
+            console.error("Update failed:", err);
+            alert("Failed to update limit. Please check if the backend is running.");
         } finally {
             setIsActionProcessing(false);
         }
@@ -158,6 +179,11 @@ const Cards = () => {
                 c.id === card.id ? { ...c, status: 'CANCELED' } : c
             );
             setCards(updatedCards);
+
+            // Logic Fix: Reset index if the last active card was canceled
+            if (activeCards.length <= 1) {
+                setActiveIndex(0);
+            }
         } catch (err) {
             alert("Failed to cancel card");
             fetchCards();
@@ -169,10 +195,12 @@ const Cards = () => {
     const handleOpenSecureView = async () => {
         try {
             const res = await api.get(`/api/cards/${activeCard.id}`);
-            setActiveCard(res.data); // Refresh with unique PIN and CVV
+            // כאן אנחנו מעדכנים את הכרטיס עם ה-PIN וה-CVV שהגיעו מהשרת
+            setCards(prevCards => prevCards.map(c => c.id === activeCard.id ? res.data : c));
             setIsDetailModalOpen(true);
         } catch (err) {
-            alert("Failed to fetch secure card details");
+            console.error("Failed to fetch details", err);
+            alert("Failed to fetch secure card details. Check console for mapping.");
         }
     };
 
@@ -205,7 +233,7 @@ const Cards = () => {
 
     if (isLoading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-400">Loading Cards...</div>;
 
-    const activeCard = cards[activeIndex];
+    const activeCard = activeCards[activeIndex];
 
     return (
         <div className="min-h-screen bg-slate-50 p-8 animate-fade-in pb-24">
@@ -218,14 +246,14 @@ const Cards = () => {
                     </div>
                     <button
                         onClick={() => setIsAddModalOpen(true)}
-                        disabled={cards.length >= 4}
-                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-md ${cards.length >= 4 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+                        disabled={activeCards.length >= 4}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-md ${activeCards.length >= 4 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
                     >
-                        {cards.length >= 4 ? 'Limit Reached (4/4)' : <><Plus size={20} /> Order New Card</>}
+                        {activeCards.length >= 4 ? 'Limit Reached (4/4)' : <><Plus size={20} /> Order New Card</>}
                     </button>
                 </header>
 
-                {cards.length === 0 ? (
+                {activeCards.length === 0 ? (
                     <div className="text-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-200">
                         <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-400"><CreditCard size={32} /></div>
                         <h3 className="text-xl font-bold text-slate-900">No Active Cards</h3>
@@ -297,7 +325,7 @@ const Cards = () => {
 
                                 {/* Dots Nav */}
                                 <div className="flex gap-2 mt-6">
-                                    {cards.map((_, i) => (
+                                    {activeCards.map((_, i) => (
                                         <button key={i} onClick={() => { setActiveIndex(i); setShowNumber(false); setShowPIN(false); }} className={`h-1.5 transition-all duration-300 rounded-full ${i === activeIndex ? 'w-8 bg-slate-900' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}`} />
                                     ))}
                                 </div>
@@ -422,6 +450,49 @@ const Cards = () => {
                                     )}
                                 </div>
                             </div>
+
+                            {/* --- INACTIVE CARDS LIST --- */}
+                            {inactiveCards.length > 0 && (
+                                <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden flex flex-col mt-6">
+                                    <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 bg-slate-200 text-slate-500 rounded-xl flex items-center justify-center font-bold text-xs">
+                                                <Lock size={18} />
+                                            </div>
+                                            <h3 className="font-bold text-slate-900">Inactive Cards</h3>
+                                        </div>
+                                        <span className="text-[10px] font-black bg-slate-200 text-slate-500 px-2 py-1 rounded-full uppercase tracking-tighter">History</span>
+                                    </div>
+                                    <div className="p-6 overflow-x-auto">
+                                        <table className="w-full text-left text-sm">
+                                            <thead>
+                                                <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-50">
+                                                    <th className="pb-3 pl-2">Card Number</th>
+                                                    <th className="pb-3">Expiry</th>
+                                                    <th className="pb-3">Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-50">
+                                                {inactiveCards.map(card => (
+                                                    <tr key={card.id} className="group hover:bg-slate-50/50 transition-colors">
+                                                        <td className="py-4 pl-2 font-mono text-slate-600 font-medium">
+                                                            {formatCardNumberWithDashes(card.cardNumber)}
+                                                        </td>
+                                                        <td className="py-4 text-slate-500 font-medium">
+                                                            {card.expiryDate}
+                                                        </td>
+                                                        <td className="py-4">
+                                                            <span className={`inline-block px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider ${card.status === 'CANCELED' ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500'}`}>
+                                                                {card.status}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

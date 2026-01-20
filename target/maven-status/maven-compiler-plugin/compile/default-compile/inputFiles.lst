@@ -34,6 +34,7 @@
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/security/CustomUserDetailsService.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/security/JwtAuthenticationFilter.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/security/JwtService.java
+/Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/AccountService.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/AuditLogService.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/AuthService.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/CardService.java

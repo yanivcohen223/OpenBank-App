@@ -26,10 +26,13 @@ public class AccountController {
     private static final Logger logger = LoggerFactory.getLogger(AccountController.class);
     private final AccountRepository accountRepository;
     private final UserRepository userRepository;
+    private final com.banking.service.AccountService accountService;
 
-    public AccountController(AccountRepository accountRepository, UserRepository userRepository) {
+    public AccountController(AccountRepository accountRepository, UserRepository userRepository,
+            com.banking.service.AccountService accountService) {
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
+        this.accountService = accountService;
     }
 
     @GetMapping
@@ -38,23 +41,7 @@ public class AccountController {
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        List<Account> accounts = accountRepository.findByUserId(user.getId());
-
-        // Safety: If no accounts exist (legacy user or error), create Main Account
-        if (accounts.isEmpty()) {
-            String accNum = generateAccountNumber();
-            Account mainAccount = Account.builder()
-                    .user(user)
-                    .name("Main Account")
-                    .type(AccountType.CHECKING)
-                    .accountNumber(accNum)
-                    .balance(BigDecimal.ZERO)
-                    .isFrozen(false)
-                    .build();
-            return List.of(accountRepository.save(mainAccount));
-        }
-
-        return accounts;
+        return accountService.getAccountsByUser(user);
     }
 
     @PostMapping

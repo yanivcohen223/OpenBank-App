@@ -152,7 +152,6 @@ public class CardController {
     }
 
     @PatchMapping("/{id}/limit")
-    @Transactional
     public ResponseEntity<?> updateLimit(@PathVariable Long id,
             @RequestBody Dtos.UpdateCardLimitRequest payload) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -162,21 +161,13 @@ public class CardController {
         User user = userRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        Card card = cardRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Card not found"));
-
-        if (!card.getAccount().getUser().getId().equals(user.getId())) {
-            return ResponseEntity.status(403).body("Unauthorized");
+        try {
+            System.out.println("CardController: Received limit update for card " + id + " to: " + payload.getLimit());
+            cardService.updateCardLimit(id, payload.getLimit(), user.getId());
+            return ResponseEntity.ok(payload.getLimit());
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
-
-        BigDecimal newLimit = payload.getLimit();
-        if (newLimit == null || newLimit.compareTo(BigDecimal.ZERO) < 0) {
-            return ResponseEntity.badRequest().body("Invalid limit");
-        }
-
-        card.setSpendingLimit(newLimit);
-        cardRepository.save(card);
-        return ResponseEntity.ok(card.getSpendingLimit());
     }
 
     @DeleteMapping("/{id}")

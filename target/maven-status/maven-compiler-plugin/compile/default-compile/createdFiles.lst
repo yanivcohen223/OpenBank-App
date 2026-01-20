@@ -15,6 +15,7 @@ com/banking/model/Transaction$TransactionType.class
 com/banking/model/AuditLog$AuditLogBuilder.class
 com/banking/service/AuthService.class
 com/banking/dto/Dtos$LoginRequest$LoginRequestBuilder.class
+com/banking/service/AccountService.class
 com/banking/service/CardService$1.class
 com/banking/controller/UserController.class
 com/banking/model/User.class
@@ -51,6 +52,7 @@ com/banking/dto/Dtos$AuthResponse$AuthResponseBuilder.class
 com/banking/model/Transaction.class
 com/banking/dto/Dtos$CreateAccountRequest$CreateAccountRequestBuilder.class
 com/banking/dto/Dtos$LoginRequest.class
+com/banking/config/SimpleCorsFilter.class
 com/banking/BankingSystemApplication.class
 com/banking/service/AuditLogService.class
 com/banking/model/User$UserBuilder.class

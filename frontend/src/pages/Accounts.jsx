@@ -54,19 +54,18 @@ const Accounts = () => {
             ]);
 
             // Sort: Main Account (Checking) First
-            const sortedAccounts = accRes.data.sort((a, b) => {
-                // Assuming the first created account is Main, or Type CHECKING is Main preference
-                // Just strictly putting IDs in order usually keeps Main (1st) at top. 
-                // But explicit sorting ensures robustness vs backend changes.
+            const sortedAccounts = (accRes.data || []).sort((a, b) => {
                 if (a.type === 'CHECKING' && b.type !== 'CHECKING') return -1;
                 if (a.type !== 'CHECKING' && b.type === 'CHECKING') return 1;
                 return a.id - b.id;
             });
 
             setAccounts(sortedAccounts);
-            setCards(cardRes.data);
+            setCards(cardRes.data || []);
         } catch (error) {
             console.error("Failed to fetch data", error);
+            setAccounts([]);
+            setCards([]);
         } finally {
             setLoading(false);
         }
@@ -137,9 +136,17 @@ const Accounts = () => {
 
     // Helper to find cards linked to an account
     const getLinkedCards = (acc, index) => {
-        return cards.filter(card => card.accountId === acc.id);
-    };
+        return cards.filter(card => {
+            // בדיקת שייכות לחשבון
+            const isLinked = card.accountId === acc.id;
 
+            // נירמול הסטטוס לאותיות גדולות למניעת טעויות
+            const status = card.status ? card.status.toUpperCase() : 'ACTIVE';
+
+            // תנאי: רק מה שאינו מבוטל ואינו פג תוקף
+            return isLinked && status !== 'CANCELED' && status !== 'EXPIRED';
+        });
+    };
     // Toggle Dropdown
     const toggleDropdown = (e, id) => {
         e.stopPropagation();

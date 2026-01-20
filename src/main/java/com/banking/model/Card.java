@@ -27,14 +27,17 @@ public class Card {
     @Column(length = 4)
     private String pin;
 
-    @Column(nullable = true)
+    @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
     private CardStatus status = CardStatus.ACTIVE;
 
+    @Column(name = "spending_limit")
     private BigDecimal spendingLimit;
+
+    @Column(name = "monthly_spending", precision = 19, scale = 4, nullable = false)
     private BigDecimal monthlySpending = BigDecimal.ZERO;
 
-    @Column(name = "type", length = 50)
+    @Column(name = "type", length = 50, nullable = false)
     @Enumerated(EnumType.STRING)
     @jakarta.validation.constraints.NotNull
     private CardType type;
