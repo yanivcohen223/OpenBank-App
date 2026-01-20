@@ -12,6 +12,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         List<Transaction> findBySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(String sender,
                         String receiver);
 
+        // New: Find by LIST of account numbers (for user dashboard/history)
+        List<Transaction> findBySenderAccountNumberInOrReceiverAccountNumberInOrderByTimestampDesc(
+                        List<String> senderAccountNumbers,
+                        List<String> receiverAccountNumbers);
+
         // For chart data (last 5 transactions)
         List<Transaction> findTop5BySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(String sender,
                         String receiver);

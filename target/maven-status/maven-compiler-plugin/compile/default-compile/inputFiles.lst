@@ -4,6 +4,7 @@
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/config/SimpleCorsFilter.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/AccountController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/AdminController.java
+/Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/AiController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/AuthController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/CardController.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/controller/NotificationController.java
@@ -41,4 +42,5 @@
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/AuditLogService.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/AuthService.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/CardService.java
+/Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/StockService.java
 /Users/yanivcohen223/Desktop/CV_projects/banking-system/src/main/java/com/banking/service/TransactionService.java

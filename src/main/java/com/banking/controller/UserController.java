@@ -75,11 +75,19 @@ public class UserController {
     public ResponseEntity<List<Transaction>> getAllTransactions(@AuthenticationPrincipal UserDetails userDetails) {
         @SuppressWarnings("null")
         User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
-        Account account = accountRepository.findByUserId(user.getId()).get(0);
+        List<Account> accounts = accountRepository.findByUserId(user.getId());
 
-        return ResponseEntity
-                .ok(transactionRepository.findBySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(
-                        account.getAccountNumber(), account.getAccountNumber()));
+        if (accounts.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+
+        // Collect all account numbers
+        List<String> accountNumbers = accounts.stream().map(Account::getAccountNumber).toList();
+
+        // Fetch transactions where ANY of the user's accounts is sender OR receiver
+        return ResponseEntity.ok(
+                transactionRepository.findBySenderAccountNumberInOrReceiverAccountNumberInOrderByTimestampDesc(
+                        accountNumbers, accountNumbers));
     }
 
     @PostMapping("/transfer")

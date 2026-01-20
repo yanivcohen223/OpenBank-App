@@ -4,33 +4,38 @@ import {
     Download, ChevronLeft, ChevronRight, SlidersHorizontal
 } from 'lucide-react';
 
+import api from '../api/api';
+
 const History = () => {
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState('All');
-    const [filterType, setFilterType] = useState('All'); // Income/Expense
+    const [filterType, setFilterType] = useState('All');
+
+    const [cards, setCards] = useState([]);
+    const [dateRange, setDateRange] = useState('30'); // Default 30 days
+    const [selectedCard, setSelectedCard] = useState('All');
 
     useEffect(() => {
-        const fetchTransactions = async () => {
+        const fetchData = async () => {
             try {
-                const token = localStorage.getItem('token');
-                const response = await fetch('http://localhost:9090/api/user/transactions', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+                // Parallel fetch for speed
+                const [txRes, cardRes] = await Promise.all([
+                    api.get('/api/user/transactions'),
+                    api.get('/api/cards')
+                ]);
 
-                if (response.ok) {
-                    const data = await response.json();
-                    setTransactions(data);
-                }
+                setTransactions(txRes.data || []);
+                setCards(cardRes.data || []);
             } catch (error) {
-                console.error("Error fetching transactions:", error);
+                console.error("Failed to load history data:", error);
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchTransactions();
+        fetchData();
     }, []);
 
     const formatCurrency = (amount) => {
@@ -46,16 +51,32 @@ const History = () => {
 
     // Filter Logic
     const filteredTransactions = transactions.filter(tx => {
+        // 1. Search (Account or Category)
         const matchSearch = (tx.senderAccountNumber && tx.senderAccountNumber.includes(searchTerm)) ||
             (tx.receiverAccountNumber && tx.receiverAccountNumber.includes(searchTerm)) ||
             (tx.category && tx.category.toLowerCase().includes(searchTerm.toLowerCase()));
 
+        // 2. Category Filter
         const matchCategory = filterCategory === 'All' || tx.category === filterCategory;
+
+        // 3. Type Filter
         const matchType = filterType === 'All' ||
             (filterType === 'Income' && tx.type === 'DEPOSIT') ||
-            (filterType === 'Expense' && tx.type === 'TRANSFER'); // Simplified
+            (filterType === 'Expense' && tx.type === 'TRANSFER');
 
-        return matchSearch && matchCategory && matchType;
+        // 4. Date Range Filter
+        let matchDate = true;
+        if (dateRange !== 'all') {
+            const txDate = new Date(tx.timestamp);
+            const cutoffDate = new Date();
+            cutoffDate.setDate(cutoffDate.getDate() - parseInt(dateRange));
+            matchDate = txDate >= cutoffDate;
+        }
+
+        // 5. Card Filter
+        const matchCard = selectedCard === 'All' || (tx.cardId && tx.cardId.toString() === selectedCard);
+
+        return matchSearch && matchCategory && matchType && matchDate && matchCard;
     });
 
     const categories = ['All', 'Food', 'Transport', 'Shopping', 'Entertainment', 'Salary', 'Transfer', 'Uncategorized'];
@@ -103,21 +124,35 @@ const History = () => {
                             <span className="font-bold text-sm">Filters:</span>
                         </div>
 
-                        {/* Date Range Filter (Visual Only for Demo) */}
-                        <div className="relative group">
-                            <div className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium cursor-pointer hover:border-brand-500 transition-colors">
-                                <Calendar size={18} />
-                                <span className="text-sm">Last 30 Days</span>
-                            </div>
+                        {/* Date Range Filter */}
+                        <div className="relative">
+                            <Calendar size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 pointer-events-none" />
+                            <select
+                                value={dateRange}
+                                onChange={(e) => setDateRange(e.target.value)}
+                                className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer appearance-none min-w-[140px]"
+                            >
+                                <option value="7">Last 7 Days</option>
+                                <option value="30">Last 30 Days</option>
+                                <option value="90">Last 90 Days</option>
+                                <option value="365">Last Year</option>
+                                <option value="all">All Time</option>
+                            </select>
                         </div>
 
-                        {/* Card Filter (Visual Only for Demo) */}
+                        {/* Card Filter - Real Data */}
                         <select
-                            className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+                            value={selectedCard}
+                            onChange={(e) => setSelectedCard(e.target.value)}
+                            className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer max-w-[150px] truncate"
                         >
                             <option value="All">All Cards</option>
-                            <option value="Visa">Visa **** 4580</option>
-                            <option value="Mastercard">Mastercard **** 9921</option>
+                            {cards.map(card => (
+                                <option key={card.id} value={card.id}>
+                                    {card.cardType || 'Card'} ....{card.cardNumber?.slice(-4) || 'XXXX'}
+                                    {card.status === 'CANCELED' ? ' (Inactive)' : ''}
+                                </option>
+                            ))}
                         </select>
 
                         <select

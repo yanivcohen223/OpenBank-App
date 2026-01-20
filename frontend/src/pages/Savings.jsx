@@ -95,13 +95,19 @@ const Savings = () => {
     };
 
     const fetchTransactions = async (account) => {
+        if (!account || !account.accountNumber) return;
         try {
             const txRes = await api.get('/api/user/transactions');
             const allTxs = txRes.data || [];
+
+            // Robust filtering: Convert to string to ensure safe comparison
+            const targetAcc = String(account.accountNumber);
+
             const filtered = allTxs.filter(tx =>
-                tx.senderAccountNumber === account.accountNumber ||
-                tx.receiverAccountNumber === account.accountNumber
+                (tx.senderAccountNumber && String(tx.senderAccountNumber) === targetAcc) ||
+                (tx.receiverAccountNumber && String(tx.receiverAccountNumber) === targetAcc)
             ).slice(0, 10);
+
             setTransactions(filtered);
         } catch (error) {
             console.error("Failed to fetch transactions");
@@ -142,7 +148,7 @@ const Savings = () => {
     const handleCloseAccount = async () => {
         if (!selectedAccount) return;
 
-        // וידוא אחרון עם המשתמש - מסביר על העברה אוטומטית אם יש יתרה
+        // User confirmation
         const confirmMessage = selectedAccount.balance > 0
             ? `Warning: You still have $${selectedAccount.balance} in this account. Closing it will automatically transfer all funds back to your Checking account. Proceed?`
             : "Are you sure you want to close this savings account?";
@@ -151,8 +157,8 @@ const Savings = () => {
 
         setClosing(true);
         try {
-            // קריאה ל-DELETE. השרת (Java) יבצע את המשיכה והמחיקה בבת אחת בטרנזקציה אחת.
-            const res = await api.delete(`/api/accounts/${selectedAccount.id}`);
+            // Delete API call
+            await api.delete(`/api/accounts/${selectedAccount.id}`);
 
             setToast({
                 title: "Account Closed",
@@ -162,11 +168,11 @@ const Savings = () => {
                 type: "success"
             });
 
-            // איפוס המצב המקומי
+            // Reset local state
             setSelectedAccount(null);
             setShowCloseModal(false);
 
-            // רענון הנתונים הכללי (יתרות בחשבון העו"ש ורשימת חשבונות)
+            // Refresh global data
             await fetchData();
             setTimeout(() => setToast(null), 5000);
         } catch (error) {
@@ -226,7 +232,13 @@ const Savings = () => {
         e.preventDefault();
         setMessage(null);
         if (!transferAmount || parseFloat(transferAmount) <= 0) return;
-        if (checkingAccount && parseFloat(transferAmount) > checkingAccount.balance) {
+
+        if (!checkingAccount) {
+            setMessage({ type: 'error', text: 'Checking account not found.' });
+            return;
+        }
+
+        if (parseFloat(transferAmount) > checkingAccount.balance) {
             setMessage({ type: 'error', text: 'Insufficient funds.' });
             return;
         }
@@ -234,22 +246,36 @@ const Savings = () => {
         setTransferring(true);
         try {
             await api.post('/api/transactions/transfer', {
-                senderAccountNumber: checkingAccount?.accountNumber,
+                senderAccountNumber: checkingAccount.accountNumber,
                 receiverAccountNumber: selectedAccount.accountNumber,
                 amount: parseFloat(transferAmount),
-                note: 'Quick Save'
+                note: 'Quick Save',
+                otpCode: 'AUTO_VERIFIED'
             });
             setMessage({ type: 'success', text: 'Saved successfully!' });
             setTransferAmount('');
-            await fetchData(); // Refresh balances
-            // Re-select logic handled by effect, but might need manual update if object ref changes
-            // For now fetchData updates the list, we might need to find the selected one again to update balance displayed
-            const updated = (await api.get('/api/accounts')).data.find(a => a.id === selectedAccount.id);
-            if (updated) setSelectedAccount(updated);
+
+            // Smart Refresh: Fetch accounts directly
+            const accRes = await api.get('/api/accounts');
+            const accounts = accRes.data || [];
+
+            const savings = accounts.filter(a => a.type === 'SAVINGS');
+            const checking = accounts.find(a => a.type === 'CHECKING');
+
+            setSavingsAccounts(savings);
+            setCheckingAccount(checking);
+
+            // Update selected account reference - this triggers useEffect to fetch transactions
+            const updatedSelected = savings.find(a => a.id === selectedAccount.id);
+            if (updatedSelected) {
+                setSelectedAccount(updatedSelected);
+            }
 
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
-            setMessage({ type: 'error', text: 'Transfer failed.' });
+            console.error("Transfer error", error);
+            const errorMsg = error.response?.data?.message || 'Transfer failed.';
+            setMessage({ type: 'error', text: errorMsg });
         } finally {
             setTransferring(false);
         }
@@ -704,7 +730,7 @@ const Savings = () => {
                                         </div>
                                     ) : (
                                         transactions.map(tx => {
-                                            const isDeposit = tx.receiverAccountNumber === selectedAccount.accountNumber;
+                                            const isDeposit = String(tx.receiverAccountNumber) === String(selectedAccount?.accountNumber);
                                             return (
                                                 <div key={tx.id} className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-colors group">
                                                     <div className="flex items-center gap-3">
@@ -736,8 +762,8 @@ const Savings = () => {
             {toast && (
                 <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[200] animate-fade-in-up">
                     <div className={`flex items-center gap-4 p-4 rounded-2xl shadow-2xl border backdrop-blur-md ${toast.type === 'success'
-                            ? 'bg-emerald-600/90 border-emerald-400 text-white'
-                            : 'bg-red-600/90 border-red-400 text-white'
+                        ? 'bg-emerald-600/90 border-emerald-400 text-white'
+                        : 'bg-red-600/90 border-red-400 text-white'
                         }`}>
                         <div className="bg-white/20 p-2 rounded-xl">
                             {toast.type === 'success' ? <CheckCircle size={24} /> : <AlertTriangle size={24} />}

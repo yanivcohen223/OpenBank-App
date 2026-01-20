@@ -94,12 +94,14 @@ const Cards = () => {
     };
 
     const fetchTransactions = async (cardId) => {
+        if (!cardId) return; // Validation
         setIsTxLoading(true);
         try {
             const res = await api.get(`/api/transactions/card/${cardId}`);
             setTransactions(res.data || []);
         } catch (err) {
             console.error("Failed to fetch transactions", err);
+            // Graceful Fallback: Set empty array so UI doesn't break
             setTransactions([]);
         } finally {
             setIsTxLoading(false);

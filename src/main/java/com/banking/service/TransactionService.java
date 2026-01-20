@@ -19,6 +19,10 @@ import java.time.LocalDateTime;
 @Service
 public class TransactionService {
 
+        public List<Transaction> getTransactionsByCard(Long cardId) {
+                return transactionRepository.findByCardIdOrderByTimestampDesc(cardId);
+        }
+
         private final AccountRepository accountRepository;
         private final TransactionRepository transactionRepository;
         private final UserRepository userRepository;
@@ -125,4 +129,5 @@ public class TransactionService {
                 auditLogService.log("TRANSFER_SUCCESS", senderEmail,
                                 "Transferred " + request.getAmount() + " to " + request.getReceiverAccountNumber());
         }
+
 }
