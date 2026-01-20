@@ -6,8 +6,11 @@ import com.banking.model.User;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -31,6 +34,8 @@ public class TransactionController {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final com.banking.service.TransactionService transactionService;
+    @Autowired
+    private org.springframework.mail.javamail.JavaMailSender mailSender;
 
     public TransactionController(UserRepository userRepository, AccountRepository accountRepository,
             TransactionRepository transactionRepository,
@@ -107,6 +112,92 @@ public class TransactionController {
 
     @GetMapping("/history")
     public List<Transaction> getRecentTransactions(@AuthenticationPrincipal UserDetails userDetails) {
-        return transactionService.getRecentTransactions(userDetails.getUsername());
+        User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
+        List<Account> accounts = accountRepository.findByUserId(user.getId());
+
+        if (accounts.isEmpty()) {
+            System.out.println("DEBUG: No accounts found for user: " + user.getEmail());
+            return List.of();
+        }
+
+        String accNum = accounts.get(0).getAccountNumber();
+        java.time.LocalDateTime thirtyDaysAgo = java.time.LocalDateTime.now().minusDays(30);
+
+        System.out.println("DEBUG: Searching transactions for Account: " + accNum + " after " + thirtyDaysAgo);
+
+        return transactionRepository.findBySenderAccountNumberAndTypeAndTimestampAfterOrderByTimestampDesc(
+                accNum,
+                Transaction.TransactionType.TRANSFER,
+                thirtyDaysAgo);
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/request-otp")
+    public ResponseEntity<?> requestOtp(@AuthenticationPrincipal UserDetails userDetails,
+            @org.springframework.web.bind.annotation.RequestParam String channel,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) String phoneNumber) {
+
+        // 1. שליפת המשתמש מה-DB
+        User user = userRepository.findByEmail(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // 2. טיפול בעדכון טלפון (רק אם בחר SMS ואין לו טלפון ב-DB)
+        if ("sms".equalsIgnoreCase(channel)) {
+            if (user.getPhoneNumber() == null || user.getPhoneNumber().isEmpty()) {
+                if (phoneNumber != null && !phoneNumber.isEmpty()) {
+                    user.setPhoneNumber(phoneNumber);
+                    userRepository.save(user);
+                    System.out.println(
+                            ">>> Security Update: Linked new phone " + phoneNumber + " to user " + user.getEmail());
+                } else {
+                    return ResponseEntity.badRequest().body("Phone number is required for SMS verification.");
+                }
+            }
+        }
+
+        // 3. יצירת קוד ה-OTP (6 ספרות)
+        String otp = String.format("%06d", new java.util.Random().nextInt(1000000));
+        user.setOtpCode(otp);
+        user.setOtpExpiry(java.time.LocalDateTime.now().plusMinutes(5));
+        userRepository.save(user);
+
+        // 4. לוגיקת שליחה לפי הערוץ הנבחר
+        try {
+            if ("email".equalsIgnoreCase(channel)) {
+                // שליחה דרך Gmail
+                org.springframework.mail.SimpleMailMessage message = new org.springframework.mail.SimpleMailMessage();
+                message.setTo(user.getEmail());
+                message.setSubject("Verification Code - Horizon Bank");
+                message.setText("Hello " + user.getFullName() + ",\n\n" +
+                        "Your verification code is: " + otp + "\n" +
+                        "This code will expire in 5 minutes.");
+
+                mailSender.send(message);
+                System.out.println(">>> OTP Mail sent successfully to " + user.getEmail());
+
+            } else if ("sms".equalsIgnoreCase(channel)) {
+                // סימולציה של SMS בטרמינל + לינק לוואטסאפ
+                String verifiedPhone = user.getPhoneNumber();
+                String waLink = "https://wa.me/" + verifiedPhone.replaceAll("[^0-9]", "") +
+                        "?text=Your%20Horizon%20Bank%20code%20is:%20" + otp;
+
+                System.out.println("\n--- SECURITY NOTIFICATION (SMS SIMULATION) ---");
+                System.out.println("TARGET PHONE: " + verifiedPhone);
+                System.out.println("OTP CODE: " + otp);
+                System.out.println("SIMULATION LINK: " + waLink);
+                System.out.println("----------------------------------------------\n");
+            }
+        } catch (Exception e) {
+            System.err.println("ERROR: Could not process " + channel + " delivery: " + e.getMessage());
+        }
+
+        // 5. תמיד מדפיסים לטרמינל לגיבוי בפיתוח
+        System.out.println("******************************************");
+        System.out.println("DEBUG OTP: " + otp + " (Sent via " + channel + ")");
+        System.out.println("******************************************");
+
+        // 6. החזרת תשובה חיובית ל-React
+        java.util.Map<String, String> response = new java.util.HashMap<>();
+        response.put("message", "OTP generated and sent via " + channel);
+        return ResponseEntity.ok(response);
     }
 }

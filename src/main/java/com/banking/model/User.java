@@ -7,6 +7,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 //import java.util.List;
 import java.util.Set;
@@ -44,6 +45,9 @@ public class User implements UserDetails {
 
     // Rate limiting / Security fields
     private int failedLoginAttempts;
+
+    private String otpCode;
+    private LocalDateTime otpExpiry;
 
     public User() {
     }
@@ -161,6 +165,22 @@ public class User implements UserDetails {
         return true;
     }
 
+    public String getOtpCode() {
+        return otpCode;
+    }
+
+    public void setOtpCode(String otpCode) {
+        this.otpCode = otpCode;
+    }
+
+    public LocalDateTime getOtpExpiry() {
+        return otpExpiry;
+    }
+
+    public void setOtpExpiry(LocalDateTime otpExpiry) {
+        this.otpExpiry = otpExpiry;
+    }
+
     public static class UserBuilder {
         private Long id;
         private String email;
@@ -223,5 +243,7 @@ public class User implements UserDetails {
                     + ", fullName=" + this.fullName + ", roles=" + this.roles + ", phoneNumber=" + this.phoneNumber
                     + ", address=" + this.address + ", failedLoginAttempts=" + this.failedLoginAttempts + ")";
         }
+
     }
+
 }

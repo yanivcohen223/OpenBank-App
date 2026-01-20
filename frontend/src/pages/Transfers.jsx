@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { ShieldCheck, Mail } from 'lucide-react';
 import {
     Send, User, ArrowRight, CheckCircle, Shield,
     Lock, Smartphone, AlertCircle, X, ChevronLeft,
     Globe, Landmark, History, Plus, ArrowUpRight, ArrowDownLeft
 } from 'lucide-react';
+
 import api from '../api/api';
 
 // --- HELPER COMPONENTS ---
+
 
 const ActionGrid = ({ formData, setFormData, setStep, resetForm }) => {
     const actions = [
@@ -167,8 +170,12 @@ const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
     );
 };
 
-const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin, setPin, handlePinChange, isFundsInsufficient, handleTransfer, isLoading, error, availableAccounts }) => {
-
+const WizardSteps = ({
+    step, setStep, formData, setFormData, activeAccount, pin, setPin,
+    handlePinChange, isFundsInsufficient, handleTransfer, isLoading, error,
+    availableAccounts, otpChannel, setOtpChannel, otpCode, setOtpCode,
+    handleRequestOtp, isRequestingOtp, user
+}) => {
     const renderFormFields = () => {
         switch (formData.type) {
             case 'INTERNAL':
@@ -384,6 +391,23 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
 
     // --- STEP 2: DETAILS ---
     if (step === 2) {
+        const isFormIncomplete = () => {
+            if (!formData.amount || isFundsInsufficient()) return true;
+
+            if (formData.type === 'INTERNAL') {
+                return !formData.recipient; // חייב לבחור חשבון מה-Select
+            }
+            if (formData.type === 'EXTERNAL') {
+                return !formData.accountNumber || !formData.recipient;
+            }
+            if (formData.type === 'INTERNATIONAL') {
+                return !formData.iban || !formData.recipient;
+            }
+            if (formData.type === 'P2P') {
+                return !formData.recipient; // חייב להזין מייל/טלפון
+            }
+            return false;
+        };
         return (
             <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up">
                 <h2 className="text-xl font-bold text-slate-900 mb-6">Transfer Details</h2>
@@ -405,9 +429,9 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
 
                     <button
                         onClick={() => setStep(3)}
-                        disabled={!formData.amount || isFundsInsufficient()}
-                        className="w-full py-4 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 mt-4 flex items-center justify-center gap-2"
-                    >
+
+                        disabled={isFormIncomplete()}
+                        className="w-full py-4 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 disabled:bg-slate-300 mt-4 flex items-center justify-center gap-2">
                         Continue <ArrowRight size={18} />
                     </button>
                 </div>
@@ -456,37 +480,70 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
 
     // --- STEP 4: PIN ---
     if (step === 4) {
+        // שלב א': בחירת ערוץ (מייל או טלפון)
+        if (!otpChannel) {
+            return (
+                <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 text-center animate-in fade-in duration-500">
+                    <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <ShieldCheck size={32} className="text-blue-600" />
+                    </div>
+                    <h2 className="text-xl font-bold text-slate-900 mb-2">Security Verification</h2>
+                    <p className="text-slate-500 text-sm mb-8">Choose how you'd like to receive your code</p>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <button
+                            onClick={() => handleRequestOtp('email')}
+                            disabled={isRequestingOtp}
+                            className="p-6 border-2 border-slate-100 rounded-2xl hover:border-emerald-500 hover:bg-emerald-50 transition-all group"
+                        >
+                            <Mail className="mx-auto mb-3 text-slate-400 group-hover:text-emerald-600" size={28} />
+                            <span className="block font-bold text-slate-900">Email</span>
+                            <span className="text-[10px] text-slate-400 truncate block mt-1">{user?.email}</span>
+                        </button>
+
+                        <button
+                            onClick={() => handleRequestOtp('sms')}
+                            disabled={isRequestingOtp}
+                            className="p-6 border-2 border-slate-100 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition-all group"
+                        >
+                            <Smartphone className="mx-auto mb-3 text-slate-400 group-hover:text-blue-600" size={28} />
+                            <span className="block font-bold text-slate-900">SMS</span>
+                            <span className="text-[10px] text-slate-400 block mt-1">{user?.phoneNumber || 'Not linked'}</span>
+                        </button>
+                    </div>
+                    {isRequestingOtp && <p className="mt-4 text-sm text-emerald-600 animate-pulse">Sending code...</p>}
+                </div>
+            );
+        }
+
+        // שלב ב': הזנת הקוד שהתקבל
         return (
-            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up text-center">
-                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <Lock size={32} className="text-slate-500" />
-                </div>
-                <h2 className="text-xl font-bold text-slate-900 mb-2">Enter PIN</h2>
-                <p className="text-slate-500 text-sm mb-8">Please enter your 4-digit PIN to confirm.</p>
+            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 text-center animate-in zoom-in-95 duration-300">
+                <h2 className="text-xl font-bold text-slate-900 mb-2">Enter Verification Code</h2>
+                <p className="text-slate-500 text-sm mb-8">We sent a 6-digit code to your {otpChannel}</p>
 
-                <div className="flex justify-center gap-4 mb-8">
-                    {pin.map((digit, i) => (
-                        <input
-                            key={i}
-                            id={`pin-${i}`}
-                            type="password"
-                            inputMode="numeric"
-                            maxLength="1"
-                            value={digit}
-                            onChange={e => handlePinChange(i, e.target.value)}
-                            className="w-14 h-16 text-center text-2xl font-bold border-2 border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none transition-all"
-                        />
-                    ))}
-                </div>
-
-                {error && <p className="text-red-500 text-sm font-bold mb-4 bg-red-50 p-3 rounded-lg">{error}</p>}
+                <input
+                    type="text"
+                    maxLength="6"
+                    placeholder="000000"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    className="w-full p-4 text-center text-4xl font-mono font-bold tracking-[0.5em] border-2 border-slate-200 rounded-xl focus:border-emerald-500 outline-none mb-6"
+                />
 
                 <button
                     onClick={handleTransfer}
-                    disabled={isLoading || pin.join('').length < 4}
-                    className="w-full py-4 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 shadow-lg shadow-slate-900/20 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                    disabled={otpCode.length < 6 || isLoading}
+                    className="w-full py-4 bg-slate-900 text-white font-bold rounded-xl hover:bg-emerald-600 transition-all shadow-lg flex items-center justify-center gap-2"
                 >
-                    {isLoading ? 'Processing...' : 'Verify & Send'}
+                    {isLoading ? 'Processing...' : 'Verify & Send Money'}
+                </button>
+
+                <button
+                    onClick={() => { setOtpChannel(''); setOtpCode(''); }}
+                    className="mt-6 text-sm text-slate-400 hover:text-slate-600 underline"
+                >
+                    Back to verification options
                 </button>
             </div>
         );
@@ -564,6 +621,9 @@ const RecentActivitySidebar = ({ recentTransactions }) => {
 // --- MAIN COMPONENT ---
 
 const Transfers = () => {
+    const [otpChannel, setOtpChannel] = useState(''); // 'email' או 'sms'
+    const [otpCode, setOtpCode] = useState(''); // הקוד שהמשתמש מקליד
+    const [isRequestingOtp, setIsRequestingOtp] = useState(false);
     const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -695,15 +755,28 @@ const Transfers = () => {
 
     const fetchHistory = async () => {
         try {
-            const res = await api.get('/transactions/history');
-            if (res.data) {
-                setRecentTransactions(res.data);
-                processFrequentPayees(res.data);
+            const res = await api.get('/api/user/dashboard');
+            if (res.data && res.data.recentTransactions) {
+                setRecentTransactions(res.data.recentTransactions);
+                processFrequentPayees(res.data.recentTransactions);
             }
         } catch (err) {
             console.error("Failed to fetch history", err);
+            setRecentTransactions([]); // Graceful fallback
         }
     };
+    /*const fetchHistory = async () => {
+    try {
+        // אנחנו פונים לנתיב שהדאשבורד משתמש בו חלקית כדי להוציא נתונים
+        const res = await api.get('/api/user/dashboard'); 
+        if (res.data && res.data.recentTransactions) {
+            setRecentTransactions(res.data.recentTransactions);
+            processFrequentPayees(res.data.recentTransactions);
+        }
+    } catch (err) {
+        console.error("Failed to fetch history", err);
+    }
+}; */
 
     const processFrequentPayees = (txs) => {
         const payees = {};
@@ -755,44 +828,105 @@ const Transfers = () => {
         }
     };
 
+    // בתוך קומפוננטת Transfers
+    const handleRequestOtp = async (channel) => {
+        let phoneToUpdate = null;
+
+        // שלב 1: רק אם בחרת SMS וחסר טלפון - נבקש אותו
+        if (channel === 'sms' && !user?.phoneNumber) {
+            const inputPhone = prompt("No phone number on file. Please enter your mobile number:");
+            if (!inputPhone) return;
+            phoneToUpdate = inputPhone;
+        }
+
+        try {
+            setIsRequestingOtp(true);
+            setError('');
+
+            // שלב 2: שליחה לשרת. 
+            // אם בחרת 'email', ה-URL יהיה פשוט: /api/transactions/request-otp?channel=email
+            // אם בחרת 'sms', ה-URL יכלול גם את הטלפון אם הוא חדש.
+            const url = `/api/transactions/request-otp?channel=${channel}${phoneToUpdate ? `&phoneNumber=${phoneToUpdate}` : ''}`;
+
+            await api.post(url);
+
+            if (phoneToUpdate && user) {
+                user.phoneNumber = phoneToUpdate;
+            }
+
+            setOtpChannel(channel);
+
+            // שלב 3: חיווי למשתמש לפי הערוץ שנבחר
+            if (channel === 'email') {
+                alert(`A verification code has been sent to your email: ${user?.email}`);
+            } else if (channel === 'sms') {
+                const displayPhone = phoneToUpdate || user?.phoneNumber;
+                alert(`Code processed for ${displayPhone}. For the demo, check your Java terminal.`);
+                window.open(`https://wa.me/${displayPhone}?text=Verifying%20Horizon%20Bank%20Transfer`, '_blank');
+            }
+
+        } catch (err) {
+            setError(err.response?.data || "Failed to process security code.");
+        } finally {
+            setIsRequestingOtp(false);
+        }
+    };
+
+
+
     const handleTransfer = async () => {
         setIsLoading(true);
         setError('');
 
         try {
-            let receiver = formData.recipient;
-            if (formData.type === 'INTERNATIONAL') receiver = formData.iban;
-            if (formData.type === 'EXTERNAL') receiver = formData.accountNumber;
+            let receiver = '';
 
-            // Construct Note
+            // לוגיקה לבחירת מספר החשבון/מזהה המקבל לפי סוג ההעברה
+            if (formData.type === 'INTERNAL') {
+                receiver = formData.recipient; // מספר החשבון שנבחר ב-Select
+            } else if (formData.type === 'INTERNATIONAL') {
+                receiver = formData.iban;
+            } else if (formData.type === 'EXTERNAL') {
+                receiver = formData.accountNumber;
+            } else if (formData.type === 'P2P') {
+                receiver = formData.recipient; // אימייל או טלפון
+            }
+
+            // הגנה: אם אין מקבל, אל תשלח בקשה לשרת
+            if (!receiver) {
+                setError("Recipient information is missing.");
+                setIsLoading(false);
+                return;
+            }
+
+            // בניית ה-Note
             let finalNote = formData.note || '';
-
-            // Append Domestic logic
             if (formData.type === 'EXTERNAL') {
-                // Format: "Note | Bank: 12, Branch: 34, Name: Foo"
                 const domesticDetails = `Bank: ${formData.bankNumber}, Branch: ${formData.branchNumber}, Name: ${formData.recipient}`;
                 finalNote = finalNote ? `${finalNote} | ${domesticDetails}` : domesticDetails;
             } else if (formData.type === 'INTERNATIONAL') {
-                // Append SWIFT if needed
                 const swiftInfo = `SWIFT: ${formData.swift}`;
                 finalNote = finalNote ? `${finalNote} | ${swiftInfo}` : swiftInfo;
-            } else if (!finalNote) {
-                finalNote = 'Transfer';
             }
 
             const payload = {
+                senderAccountNumber: activeAccount?.accountNumber, // הוספה חשובה לזיהוי חשבון המקור
                 receiverAccountNumber: receiver,
                 amount: parseFloat(formData.amount),
-                note: finalNote
+                note: finalNote || 'Transfer',
+                otpCode: otpCode
             };
 
-            await api.post('/transactions/transfer', payload);
+            console.log("Sending Transfer Payload:", payload); // לוג לבדיקה ב-Console
+
+            await api.post('/api/transactions/transfer', payload);
+
             setStep(5);
             fetchHistory();
             fetchAccountData();
         } catch (err) {
-            console.error(err);
-            setError(err.response?.data || 'Transfer failed. Try again.');
+            console.error("Transfer Error:", err);
+            setError(err.response?.data || 'Transfer failed. Please check your details.');
         } finally {
             setIsLoading(false);
         }
@@ -900,6 +1034,13 @@ const Transfers = () => {
                                     isLoading={isLoading}
                                     error={error}
                                     availableAccounts={availableAccounts}
+                                    otpChannel={otpChannel}
+                                    setOtpChannel={setOtpChannel}
+                                    otpCode={otpCode}
+                                    setOtpCode={setOtpCode}
+                                    handleRequestOtp={handleRequestOtp}
+                                    isRequestingOtp={isRequestingOtp}
+                                    user={user}
                                 />
                             )}
                         </div>

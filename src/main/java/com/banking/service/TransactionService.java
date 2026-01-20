@@ -35,10 +35,33 @@ public class TransactionService {
         @SuppressWarnings("null")
         @Transactional
         public void transfer(String senderEmail, Dtos.TransferRequest request) {
+                Account senderAccount;
+                // שליפת המשתמש
                 User sender = userRepository.findByEmail(senderEmail)
                                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-                Account senderAccount;
+                System.out.println("Checking expiry for user: " + sender.getEmail());
+                if (sender.getOtpExpiry().isBefore(java.time.LocalDateTime.now())) {
+                        throw new RuntimeException("Verification code expired");
+                }
+                // 1. שליפת הקוד והתוקף למשתנים מקומיים
+                String storedCode = sender.getOtpCode();
+                java.time.LocalDateTime expiryTime = sender.getOtpExpiry();
+
+                // 2. בדיקה אם קיימת סשן אימות
+                if (storedCode == null || expiryTime == null) {
+                        throw new RuntimeException("No active verification session found.");
+                }
+
+                // 3. בדיקת תוקף זמן
+                if (expiryTime.isBefore(java.time.LocalDateTime.now())) {
+                        throw new RuntimeException("Verification code expired");
+                }
+
+                // 4. בדיקת התאמת הקוד
+                if (!storedCode.equals(request.getOtpCode())) {
+                        throw new RuntimeException("Invalid verification code");
+                }
                 if (request.getSenderAccountNumber() != null && !request.getSenderAccountNumber().isEmpty()) {
                         senderAccount = accountRepository.findByAccountNumber(request.getSenderAccountNumber())
                                         .orElseThrow(() -> new RuntimeException("Sender account not found"));
@@ -54,9 +77,22 @@ public class TransactionService {
                 }
 
                 @SuppressWarnings("null")
-                Account receiverAccount = accountRepository.findByAccountNumber(request.getReceiverAccountNumber())
-                                .orElseThrow(() -> new RuntimeException("Receiver account not found"));
-
+                String identifier = request.getReceiverAccountNumber();
+                Account receiverAccount = accountRepository.findByAccountNumber(identifier)
+                                .or(() -> {
+                                        // אם לא נמצא לפי מספר חשבון, ננסה למצוא משתמש לפי אימייל
+                                        return userRepository.findByEmail(identifier)
+                                                        .flatMap(u -> accountRepository.findByUserId(u.getId()).stream()
+                                                                        .findFirst());
+                                })
+                                .or(() -> {
+                                        // אם עדיין לא נמצא, ננסה לפי טלפון (עבור P2P)
+                                        return userRepository.findByPhoneNumber(identifier)
+                                                        .flatMap(u -> accountRepository.findByUserId(u.getId()).stream()
+                                                                        .findFirst());
+                                })
+                                .orElseThrow(() -> new RuntimeException(
+                                                "Receiver account not found for: " + identifier));
                 if (senderAccount.getAccountNumber().equals(receiverAccount.getAccountNumber())) {
                         throw new RuntimeException("Cannot transfer to self");
                 }
@@ -99,10 +135,14 @@ public class TransactionService {
         @SuppressWarnings("null")
         public List<Transaction> getRecentTransactions(String email) {
                 User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
-                // For simplicity, we fetch transactions for the user's first account.
-                // In a real app, we might aggregate all accounts or take an accountId as param.
-                Account account = accountRepository.findByUserId(user.getId()).stream().findFirst()
-                                .orElseThrow(() -> new RuntimeException("Account not found"));
+                // Safely handle case where user has no accounts yet
+                var accountOpt = accountRepository.findByUserId(user.getId()).stream().findFirst();
+
+                if (accountOpt.isEmpty()) {
+                        return Collections.emptyList();
+                }
+
+                Account account = accountOpt.get();
 
                 return transactionRepository.findTop10BySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(
                                 account.getAccountNumber(), account.getAccountNumber());

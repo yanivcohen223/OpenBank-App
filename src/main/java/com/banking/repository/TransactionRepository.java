@@ -24,4 +24,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         java.math.BigDecimal calculateMonthlySpending(String accountNumber, java.time.LocalDateTime startDate);
 
         java.util.List<Transaction> findByCardIdOrderByTimestampDesc(Long cardId);
+
+        List<Transaction> findBySenderAccountNumberAndTypeAndTimestampAfterOrderByTimestampDesc(
+                        String senderAccountNumber,
+                        Transaction.TransactionType type,
+                        java.time.LocalDateTime timestamp);
 }

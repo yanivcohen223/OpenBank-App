@@ -381,15 +381,18 @@ public class Dtos {
 
         private String note;
 
+        private String otpCode;
+
         public TransferRequest() {
         }
 
         public TransferRequest(String receiverAccountNumber, String senderAccountNumber, BigDecimal amount,
-                String note) {
+                String note, String otpCode) {
             this.receiverAccountNumber = receiverAccountNumber;
             this.senderAccountNumber = senderAccountNumber;
             this.amount = amount;
             this.note = note;
+            this.otpCode = otpCode;
         }
 
         public static TransferRequestBuilder builder() {
@@ -428,11 +431,20 @@ public class Dtos {
             this.note = note;
         }
 
+        public String getOtpCode() {
+            return otpCode;
+        }
+
+        public void setOtpCode(String otpCode) {
+            this.otpCode = otpCode;
+        }
+
         public static class TransferRequestBuilder {
             private String receiverAccountNumber;
             private String senderAccountNumber;
             private BigDecimal amount;
             private String note;
+            private String otpCode;
 
             TransferRequestBuilder() {
             }
@@ -457,8 +469,13 @@ public class Dtos {
                 return this;
             }
 
+            public TransferRequestBuilder otpCode(String otpCode) {
+                this.otpCode = otpCode;
+                return this;
+            }
+
             public TransferRequest build() {
-                return new TransferRequest(receiverAccountNumber, senderAccountNumber, amount, note);
+                return new TransferRequest(receiverAccountNumber, senderAccountNumber, amount, note, otpCode);
             }
         }
     }
