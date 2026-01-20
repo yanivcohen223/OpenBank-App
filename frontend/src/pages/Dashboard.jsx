@@ -13,6 +13,9 @@ import {
 
 import api from '../api/api';
 
+
+const COLORS = ['#059669', '#10b981', '#34d399', '#6ee7b7', '#a7f3d0'];
+
 const Dashboard = () => {
     const { user } = useAuth();
     const [dashboardData, setDashboardData] = useState(null);

@@ -5,9 +5,11 @@ import {
     Target, Calculator, Calendar, X, Clock, AlertTriangle, Trash2
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
 import api from '../api/api';
 
 const Savings = () => {
+    const [toast, setToast] = useState(null);
     const [loading, setLoading] = useState(true);
     const [savingsAccounts, setSavingsAccounts] = useState([]);
     const [selectedAccount, setSelectedAccount] = useState(null);
@@ -139,16 +141,42 @@ const Savings = () => {
 
     const handleCloseAccount = async () => {
         if (!selectedAccount) return;
+
+        // וידוא אחרון עם המשתמש - מסביר על העברה אוטומטית אם יש יתרה
+        const confirmMessage = selectedAccount.balance > 0
+            ? `Warning: You still have $${selectedAccount.balance} in this account. Closing it will automatically transfer all funds back to your Checking account. Proceed?`
+            : "Are you sure you want to close this savings account?";
+
+        if (!window.confirm(confirmMessage)) return;
+
         setClosing(true);
         try {
+            // קריאה ל-DELETE. השרת (Java) יבצע את המשיכה והמחיקה בבת אחת בטרנזקציה אחת.
             const res = await api.delete(`/api/accounts/${selectedAccount.id}`);
-            // Success
-            alert(res.data); // "Account closed successfully..."
+
+            setToast({
+                title: "Account Closed",
+                message: selectedAccount.balance > 0
+                    ? `Successfully transferred $${selectedAccount.balance} to your checking account.`
+                    : "Your savings account has been closed.",
+                type: "success"
+            });
+
+            // איפוס המצב המקומי
             setSelectedAccount(null);
             setShowCloseModal(false);
+
+            // רענון הנתונים הכללי (יתרות בחשבון העו"ש ורשימת חשבונות)
             await fetchData();
+            setTimeout(() => setToast(null), 5000);
         } catch (error) {
-            alert("Failed to close account: " + (error.response?.data || error.message));
+            console.error("Close failed:", error);
+            setToast({
+                title: "Action Failed",
+                message: error.response?.data || "Could not close account",
+                type: "error"
+            });
+            setTimeout(() => setToast(null), 5000);
         } finally {
             setClosing(false);
         }
@@ -372,9 +400,11 @@ const Savings = () => {
                         <div className="mx-auto w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
                             <AlertTriangle size={24} className="text-red-600" />
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Close Account?</h3>
+                        <h3 className="text-xl font-bold text-slate-900 mb-2">Liquidate & Close</h3>
                         <p className="text-slate-500 text-sm mb-6">
-                            Are you sure? Your remaining balance of <span className="font-bold text-slate-900">{formatCurrency(selectedAccount?.balance)}</span> will be transferred back to your checking account.
+                            {selectedAccount?.balance > 0
+                                ? `The remaining ${formatCurrency(selectedAccount?.balance)} will be safely moved to your checking account before this account is deleted.`
+                                : "Are you sure you want to close this account? This action cannot be undone."}
                         </p>
 
                         <div className="flex gap-3">
@@ -389,7 +419,7 @@ const Savings = () => {
                                 disabled={closing}
                                 className="flex-1 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-lg shadow-red-500/20 transition-all disabled:opacity-70"
                             >
-                                {closing ? 'Closing...' : 'Confirm Close'}
+                                {closing ? 'Processing...' : 'Confirm & Close'}
                             </button>
                         </div>
                     </div>
@@ -699,6 +729,26 @@ const Savings = () => {
 
 
                         </div>
+                    </div>
+                </div>
+            )}
+            {/* SUCCESS TOAST */}
+            {toast && (
+                <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[200] animate-fade-in-up">
+                    <div className={`flex items-center gap-4 p-4 rounded-2xl shadow-2xl border backdrop-blur-md ${toast.type === 'success'
+                            ? 'bg-emerald-600/90 border-emerald-400 text-white'
+                            : 'bg-red-600/90 border-red-400 text-white'
+                        }`}>
+                        <div className="bg-white/20 p-2 rounded-xl">
+                            {toast.type === 'success' ? <CheckCircle size={24} /> : <AlertTriangle size={24} />}
+                        </div>
+                        <div className="pr-8">
+                            <p className="font-bold text-sm">{toast.title}</p>
+                            <p className="text-xs opacity-90">{toast.message}</p>
+                        </div>
+                        <button onClick={() => setToast(null)} className="absolute top-2 right-2 p-1 hover:bg-white/10 rounded-lg transition-colors">
+                            <X size={16} />
+                        </button>
                     </div>
                 </div>
             )}

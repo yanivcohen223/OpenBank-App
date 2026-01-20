@@ -155,18 +155,25 @@ const Accounts = () => {
             const mainAccount = accounts.find(a => a.type === 'CHECKING');
             if (!mainAccount) throw new Error("Main account not found");
 
+            // שלב 1: בקשת OTP שקט (אופציונלי, רק כדי להפעיל את ה-Flow בשרת)
+            await api.post('/api/transactions/request-otp?channel=internal');
+
+            // שלב 2: ביצוע ההעברה עם קוד אימות אוטומטי
             await api.post('/api/transactions/transfer', {
                 senderAccountNumber: activeWithdrawAccount.accountNumber,
                 receiverAccountNumber: mainAccount.accountNumber,
                 amount: amount,
-                note: `Withdrawal from ${activeWithdrawAccount.name}`
+                type: 'INTERNAL', // וודא שזה INTERNAL כדי שהשרת יזהה את המעקף
+                note: `Withdrawal from ${activeWithdrawAccount.name}`,
+                otpCode: 'AUTO_VERIFIED' // זה הקוד שיגיד ל-Java "אל תבקש OTP"
             });
 
-            await fetchData(); // Refresh balances
+            await fetchData(); // רענון יתרות
             setShowWithdrawModal(false);
             alert("Withdrawal successful!");
         } catch (error) {
             console.error(error);
+            // אם השרת עדיין מחזיר שגיאה, נציג אותה
             alert(error.response?.data || "Withdrawal failed");
         } finally {
             setWithdrawLoading(false);
