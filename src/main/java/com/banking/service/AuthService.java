@@ -96,29 +96,28 @@ public class AuthService {
         }
 
         public Dtos.AuthResponse login(Dtos.LoginRequest request) {
-                try {
-                        authenticationManager.authenticate(
-                                        new UsernamePasswordAuthenticationToken(request.getEmail(),
-                                                        request.getPassword()));
+                // Determine user role (logic kept from previous implementation)
+                // Note: AuthenticationManager will throw AuthenticationException
+                // (BadCredentials) if invalid
+                authenticationManager.authenticate(
+                                new UsernamePasswordAuthenticationToken(request.getEmail(),
+                                                request.getPassword()));
 
-                        @SuppressWarnings("null")
-                        var user = userRepository.findByEmail(request.getEmail())
-                                        .orElseThrow();
+                @SuppressWarnings("null")
+                var user = userRepository.findByEmail(request.getEmail())
+                                .orElseThrow(() -> new RuntimeException("User not found")); // Should ideally be handled
+                                                                                            // by auth manager
 
-                        var token = jwtService.generateToken(user);
-                        String role = user.getRoles().contains(Role.ADMIN) ? "ADMIN" : "USER";
+                var token = jwtService.generateToken(user);
+                String role = user.getRoles().contains(Role.ADMIN) ? "ADMIN" : "USER";
 
-                        auditLogService.log("LOGIN_SUCCESS", user.getEmail(), "User logged in");
+                auditLogService.log("LOGIN_SUCCESS", user.getEmail(), "User logged in");
 
-                        return Dtos.AuthResponse.builder()
-                                        .token(token)
-                                        .fullName(user.getFullName())
-                                        .role(role)
-                                        .build();
-                } catch (Exception e) {
-                        e.printStackTrace(); // Log full stack trace for debugging 500 errors
-                        throw new RuntimeException("Login failed: " + e.getMessage(), e);
-                }
+                return Dtos.AuthResponse.builder()
+                                .token(token)
+                                .fullName(user.getFullName())
+                                .role(role)
+                                .build();
         }
 
         @SuppressWarnings("null")

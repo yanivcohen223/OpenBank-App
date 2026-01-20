@@ -117,6 +117,7 @@ const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
                         <input
                             required
                             type="text"
+                            placeholder="e.g. John Doe"
                             className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
                             value={form.name}
                             onChange={e => setForm({ ...form, name: e.target.value })}
@@ -128,6 +129,7 @@ const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
                             <input
                                 required
                                 type="text"
+                                placeholder="e.g. 12"
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
                                 value={form.bankNumber}
                                 onChange={e => setForm({ ...form, bankNumber: e.target.value })}
@@ -138,6 +140,7 @@ const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
                             <input
                                 required
                                 type="text"
+                                placeholder="e.g. 345"
                                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
                                 value={form.branchNumber}
                                 onChange={e => setForm({ ...form, branchNumber: e.target.value })}
@@ -149,6 +152,7 @@ const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
                         <input
                             required
                             type="text"
+                            placeholder="e.g. 987654321"
                             className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
                             value={form.accountNumber}
                             onChange={e => setForm({ ...form, accountNumber: e.target.value })}
@@ -214,6 +218,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Holder Full Name</label>
                             <input
                                 type="text"
+                                placeholder="e.g. John Doe"
                                 value={formData.recipient}
                                 onChange={e => setFormData({ ...formData, recipient: e.target.value })}
                                 className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
@@ -224,6 +229,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Bank No.</label>
                                 <input
                                     type="text"
+                                    placeholder="e.g. 12"
                                     value={formData.bankNumber}
                                     onChange={e => setFormData({ ...formData, bankNumber: e.target.value })}
                                     className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
@@ -233,6 +239,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Branch No.</label>
                                 <input
                                     type="text"
+                                    placeholder="e.g. 345"
                                     value={formData.branchNumber}
                                     onChange={e => setFormData({ ...formData, branchNumber: e.target.value })}
                                     className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
@@ -243,6 +250,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Number</label>
                             <input
                                 type="text"
+                                placeholder="e.g. 987654321"
                                 value={formData.accountNumber}
                                 onChange={e => setFormData({ ...formData, accountNumber: e.target.value })}
                                 className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
@@ -277,6 +285,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Holder Full Name</label>
                                 <input
                                     type="text"
+                                    placeholder="e.g. John Doe"
                                     value={formData.recipient}
                                     onChange={e => setFormData({ ...formData, recipient: e.target.value })}
                                     className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
@@ -286,6 +295,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Country</label>
                                 <input
                                     type="text"
+                                    placeholder="e.g. USA"
                                     value={formData.country}
                                     onChange={e => setFormData({ ...formData, country: e.target.value })}
                                     className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
@@ -296,6 +306,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">IBAN</label>
                             <input
                                 type="text"
+                                placeholder="e.g. GB29 0000..."
                                 value={formData.iban}
                                 onChange={e => setFormData({ ...formData, iban: e.target.value })}
                                 className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 font-mono"
@@ -305,6 +316,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                             <label className="block text-xs font-bold text-slate-500 uppercase mb-1">SWIFT / BIC</label>
                             <input
                                 type="text"
+                                placeholder="e.g. CHASUS33"
                                 value={formData.swift}
                                 onChange={e => setFormData({ ...formData, swift: e.target.value })}
                                 className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 font-mono"
@@ -384,7 +396,7 @@ const WizardSteps = ({ step, setStep, formData, setFormData, activeAccount, pin,
                         <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Note / Reason</label>
                         <input
                             type="text"
-                            placeholder="Optional"
+                            placeholder="e.g. Monthly Rent"
                             value={formData.note}
                             onChange={e => setFormData({ ...formData, note: e.target.value })}
                             className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"

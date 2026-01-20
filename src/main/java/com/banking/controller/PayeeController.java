@@ -14,6 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/payees")
+@CrossOrigin(origins = { "http://localhost:5173", "http://127.0.0.1:5173" }, allowedHeaders = "*")
 public class PayeeController {
 
     @Autowired
@@ -24,6 +25,7 @@ public class PayeeController {
 
     @GetMapping
     public ResponseEntity<List<Payee>> getPayees() {
+        System.out.println("GET /api/payees called");
         User user = getCurrentUser();
         if (user == null)
             return ResponseEntity.badRequest().build();
@@ -32,12 +34,16 @@ public class PayeeController {
 
     @PostMapping
     public ResponseEntity<Payee> addPayee(@RequestBody Payee payee) {
+        System.out.println("POST /api/payees called with payload: " + payee); // Debug logging
         User user = getCurrentUser();
-        if (user == null)
+        if (user == null) {
+            System.out.println("User not found or authenticated");
             return ResponseEntity.badRequest().build();
+        }
 
         payee.setUser(user);
         Payee saved = payeeRepository.save(payee);
+        System.out.println("Payee saved: " + saved.getId());
         return ResponseEntity.ok(saved);
     }
 
