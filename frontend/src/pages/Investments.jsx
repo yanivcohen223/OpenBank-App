@@ -33,6 +33,8 @@ const Investments = () => {
                 const invAccount = res.data.find(acc => acc.type === 'INVESTMENT');
 
                 if (invAccount) {
+                    // Ensure balance is parsed correctly as a number
+                    invAccount.balance = Number(invAccount.balance) || 0;
                     setAccount(invAccount);
 
                     // Generate Asset Distribution based on real balance
@@ -55,7 +57,7 @@ const Investments = () => {
         fetchInvestmentAccount();
     }, []);
 
-    const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: account?.currency || 'USD' }).format(val);
+    const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: account?.currency || 'USD' }).format(Number(val) || 0);
 
     if (loading) {
         return (
