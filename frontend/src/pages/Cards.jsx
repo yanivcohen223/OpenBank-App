@@ -31,7 +31,8 @@ const Cards = () => {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
-    const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+    const [pendingRevealType, setPendingRevealType] = useState(null); // 'NUMBER' | 'PIN'
 
     // Add Card State
     const [step, setStep] = useState(1);
@@ -58,6 +59,11 @@ const Cards = () => {
                 setActiveIndex(0);
             }
             fetchTransactions(activeCards[activeIndex].id);
+
+            // Strict Security: Always reset sensitive views on navigation/update
+            setShowNumber(false);
+            setShowPIN(false);
+            setPendingRevealType(null);
         }
     }, [activeIndex, cards, activeCards.length]);
 
@@ -195,13 +201,42 @@ const Cards = () => {
     const handleOpenSecureView = async () => {
         try {
             const res = await api.get(`/api/cards/${activeCard.id}`);
-            // כאן אנחנו מעדכנים את הכרטיס עם ה-PIN וה-CVV שהגיעו מהשרת
+            // Update local state with secure details but keep them hidden initially
             setCards(prevCards => prevCards.map(c => c.id === activeCard.id ? res.data : c));
             setIsDetailModalOpen(true);
+            // Ensure strict reset on open
+            setShowNumber(false);
+            setShowPIN(false);
+            setPendingRevealType(null);
         } catch (err) {
             console.error("Failed to fetch details", err);
             alert("Failed to fetch secure card details. Check console for mapping.");
         }
+    };
+
+    const handleCloseSecureView = () => {
+        setIsDetailModalOpen(false);
+        // Strict Security Reset
+        setShowNumber(false);
+        setShowPIN(false);
+        setPendingRevealType(null);
+    };
+
+    const handleInitiateReveal = (type) => {
+        setPendingRevealType(type);
+        setIsConfirmModalOpen(true);
+    };
+
+    const confirmReveal = () => {
+        if (pendingRevealType === 'NUMBER') {
+            setShowNumber(true);
+            setShowPIN(false);
+        } else if (pendingRevealType === 'PIN') {
+            setShowPIN(true);
+            setShowNumber(false);
+        }
+        setIsConfirmModalOpen(false);
+        setPendingRevealType(null);
     };
 
     const resetAddModal = () => {
@@ -302,10 +337,14 @@ const Cards = () => {
                                                 <div className="w-10 h-7 rounded-sm bg-gradient-to-br from-yellow-200 to-yellow-500 border border-yellow-600/30 relative mb-4 shadow-sm overflow-hidden">
                                                     <div className="absolute inset-0 opacity-20 bg-[linear-gradient(45deg,transparent_25%,rgba(0,0,0,0.5)_50%,transparent_75%)] bg-[length:5px_5px]"></div>
                                                 </div>
-                                                <div className="font-mono text-xl tracking-[0.2em] h-8 flex items-center gap-4">
-                                                    {showNumber
-                                                        ? activeCard.cardNumber.match(/.{1,4}/g).join(' ')
-                                                        : <span className="flex gap-2"><span>••••</span><span>••••</span><span>••••</span><span>{activeCard.cardNumber.slice(-4)}</span></span>}
+                                                <div className="font-mono text-xl tracking-[0.2em] h-8 flex items-center gap-4 transition-all duration-300">
+                                                    {showPIN ? (
+                                                        <span className="tracking-[0.5em]">{activeCard.pin}</span>
+                                                    ) : showNumber ? (
+                                                        activeCard.cardNumber.match(/.{1,4}/g).join(' ')
+                                                    ) : (
+                                                        <span className="flex gap-2"><span>****</span><span>****</span><span>****</span><span>{activeCard.cardNumber.slice(-4)}</span></span>
+                                                    )}
                                                 </div>
                                             </div>
 
@@ -593,42 +632,46 @@ const Cards = () => {
                 </div>
             )}
 
-            {/* DETAILS MODAL (PIN REVEAL) */}
+            {/* DETAILS MODAL (SECURE VIEWER) */}
             {isDetailModalOpen && (
                 <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
                     <div className="bg-white rounded-[2.5rem] w-full max-w-sm p-10 shadow-3xl text-center relative">
-                        <button onClick={() => { setIsDetailModalOpen(false); setShowNumber(false); setShowPIN(false); }} className="absolute top-6 right-6 text-slate-300 hover:text-slate-900 transition-colors"><X size={24} /></button>
+                        <button onClick={handleCloseSecureView} className="absolute top-6 right-6 text-slate-300 hover:text-slate-900 transition-colors"><X size={24} /></button>
                         <div className="w-20 h-20 bg-slate-50 text-slate-900 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm border border-slate-100"><ShieldCheck size={36} /></div>
                         <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">Secure Viewer</h3>
                         <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-8">Accessing sensitive details</p>
 
                         <div className="space-y-3 mb-8">
-                            <button onClick={() => setShowNumber(!showNumber)} className={`w-full py-4 rounded-xl border-2 font-bold text-xs uppercase tracking-widest transition-all ${showNumber ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-300'}`}>
+                            <button onClick={() => showNumber ? setShowNumber(false) : handleInitiateReveal('NUMBER')} className={`w-full py-4 rounded-xl border-2 font-bold text-xs uppercase tracking-widest transition-all ${showNumber ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-300'}`}>
                                 {showNumber ? 'Hide Card Number' : 'Reveal Card Number'}
                             </button>
-                            <button onClick={() => setIsPinModalOpen(true)} className="w-full py-4 bg-white rounded-xl border-2 border-slate-100 hover:border-slate-300 text-slate-600 font-bold text-xs uppercase tracking-widest transition-all">
+                            <button onClick={() => showPIN ? setShowPIN(false) : handleInitiateReveal('PIN')} className={`w-full py-4 rounded-xl border-2 font-bold text-xs uppercase tracking-widest transition-all ${showPIN ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-300'}`}>
                                 {showPIN ? 'Hide PIN Code' : 'Reveal PIN Code'}
                             </button>
                         </div>
 
                         {(showNumber || showPIN) && (
-                            <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 space-y-4 animate-fade-in">
+                            <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 space-y-6 animate-fade-in text-left">
                                 {showNumber && (
-                                    <div>
-                                        <p className="text-[10px] font-black text-slate-300 uppercase mb-1">Card Number</p>
-                                        <p className="text-sm font-black text-slate-900 font-mono tracking-widest">{activeCard.cardNumber.match(/.{1,4}/g).join(' ')}</p>
+                                    <div className="space-y-4 text-center">
+                                        <div>
+                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">Card Number</p>
+                                            <p className="text-sm font-black text-slate-900 font-mono tracking-widest">{activeCard.cardNumber.match(/.{1,4}/g).join(' ')}</p>
+                                        </div>
+                                        {activeCard.cvv && (
+                                            <div>
+                                                <p className="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">CVV Security Code</p>
+                                                <p className="text-sm font-black text-slate-900 font-mono tracking-[0.5em]">{activeCard.cvv}</p>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
-                                {activeCard.cvv && (
-                                    <div>
-                                        <p className="text-[10px] font-black text-slate-300 uppercase mb-1">CVV Security Code</p>
-                                        <p className="text-sm font-black text-slate-900 font-mono tracking-[0.5em]">{activeCard.cvv}</p>
-                                    </div>
-                                )}
+
                                 {showPIN && (
-                                    <div>
-                                        <p className="text-[10px] font-black text-slate-300 uppercase mb-1">Secret PIN</p>
-                                        <p className="text-2xl font-black text-slate-900 font-mono tracking-[0.5em] pl-4">{activeCard.pin}</p>
+                                    <div className={`${showNumber ? 'pt-6 border-t border-slate-200' : ''}`}>
+                                        <p className="text-xs font-black text-slate-900 uppercase mb-2 tracking-widest text-center">PIN Card</p>
+                                        <p className="text-sm font-black text-slate-900 font-mono tracking-[0.5em] text-center w-full mx-auto mr-[-0.5em]">{activeCard.pin}</p>
+
                                     </div>
                                 )}
                             </div>
@@ -637,16 +680,20 @@ const Cards = () => {
                 </div>
             )}
 
-            {/* PIN REVEAL CONFIRMATION */}
-            {isPinModalOpen && (
+            {/* CONFIRMATION MODAL */}
+            {isConfirmModalOpen && (
                 <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[120] flex items-center justify-center p-4">
                     <div className="bg-white rounded-[2.5rem] w-full max-w-sm p-10 shadow-3xl text-center">
                         <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-6 animate-pulse"><Lock size={32} /></div>
-                        <h3 className="text-xl font-black text-slate-900 uppercase mb-2">Show PIN Code?</h3>
-                        <p className="text-sm text-slate-500 font-medium mb-8">Ensure no one is looking at your screen. Viewing the PIN is a major security risk if done in public.</p>
+                        <h3 className="text-xl font-black text-slate-900 uppercase mb-2">
+                            {pendingRevealType === 'NUMBER' ? 'Reveal Card Number & CVV?' : 'Reveal PIN Code?'}
+                        </h3>
+                        <p className="text-sm text-slate-500 font-medium mb-8">
+                            Ensure no one is looking at your screen. Viewing {pendingRevealType === 'NUMBER' ? 'card details' : 'the PIN'} is a major security risk if done in public.
+                        </p>
                         <div className="flex flex-col gap-3">
-                            <button onClick={() => { setShowPIN(true); setIsPinModalOpen(false); }} className="w-full py-4 bg-slate-900 text-white font-black rounded-xl uppercase text-xs tracking-widest shadow-xl">Confirm & Show</button>
-                            <button onClick={() => setIsPinModalOpen(false)} className="w-full py-4 text-slate-400 font-bold text-xs uppercase tracking-widest">Cancel</button>
+                            <button onClick={confirmReveal} className="w-full py-4 bg-slate-900 text-white font-black rounded-xl uppercase text-xs tracking-widest shadow-xl">Confirm & Show</button>
+                            <button onClick={() => { setIsConfirmModalOpen(false); setPendingRevealType(null); }} className="w-full py-4 text-slate-400 font-bold text-xs uppercase tracking-widest">Cancel</button>
                         </div>
                     </div>
                 </div>

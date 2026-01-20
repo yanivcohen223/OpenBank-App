@@ -47,11 +47,14 @@ public class Card {
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Account account;
 
+    @Column(name = "is_frozen", nullable = false)
+    private boolean isFrozen = false;
+
     public Card() {
     }
 
     public Card(Long id, String cardNumber, String cvv, LocalDate expiryDate, String pin, CardStatus status,
-            BigDecimal spendingLimit, BigDecimal monthlySpending, CardType type, Account account) {
+            BigDecimal spendingLimit, BigDecimal monthlySpending, CardType type, Account account, boolean isFrozen) {
         this.id = id;
         this.cardNumber = cardNumber;
         this.cvv = cvv;
@@ -62,6 +65,7 @@ public class Card {
         this.monthlySpending = monthlySpending;
         this.type = type;
         this.account = account;
+        this.isFrozen = isFrozen;
     }
 
     public static CardBuilder builder() {
@@ -148,6 +152,14 @@ public class Card {
         this.account = account;
     }
 
+    public boolean isFrozen() {
+        return isFrozen;
+    }
+
+    public void setFrozen(boolean frozen) {
+        isFrozen = frozen;
+    }
+
     public static class CardBuilder {
         private Long id;
         private String cardNumber;
@@ -159,6 +171,7 @@ public class Card {
         private BigDecimal monthlySpending;
         private CardType type;
         private Account account;
+        private boolean isFrozen;
 
         CardBuilder() {
         }
@@ -213,16 +226,21 @@ public class Card {
             return this;
         }
 
+        public CardBuilder isFrozen(boolean isFrozen) {
+            this.isFrozen = isFrozen;
+            return this;
+        }
+
         public Card build() {
             return new Card(id, cardNumber, cvv, expiryDate, pin, status, spendingLimit, monthlySpending, type,
-                    account);
+                    account, isFrozen);
         }
 
         public String toString() {
             return "Card.CardBuilder(id=" + this.id + ", cardNumber=" + this.cardNumber + ", cvv=" + this.cvv
                     + ", expiryDate=" + this.expiryDate + ", pin=" + this.pin + ", status=" + this.status
                     + ", spendingLimit=" + this.spendingLimit + ", monthlySpending=" + this.monthlySpending
-                    + ", type=" + this.type + ", account=" + this.account
+                    + ", type=" + this.type + ", account=" + this.account + ", isFrozen=" + this.isFrozen
                     + ")";
         }
     }

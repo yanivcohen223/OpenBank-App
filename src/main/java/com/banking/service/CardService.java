@@ -71,6 +71,7 @@ public class CardService {
                 .pin(pin)
                 .expiryDate(LocalDate.now().plusYears(4))
                 .status(CardStatus.ACTIVE)
+                .isFrozen(false)
                 .spendingLimit(new BigDecimal("5000.00"))
                 .monthlySpending(BigDecimal.ZERO)
                 .type(type)
@@ -105,7 +106,9 @@ public class CardService {
             throw new RuntimeException("Cannot freeze a canceled card");
         }
 
-        card.setStatus(card.getStatus() == CardStatus.FROZEN ? CardStatus.ACTIVE : CardStatus.FROZEN);
+        boolean shouldFreeze = card.getStatus() != CardStatus.FROZEN;
+        card.setStatus(shouldFreeze ? CardStatus.FROZEN : CardStatus.ACTIVE);
+        card.setFrozen(shouldFreeze);
         cardRepository.save(card);
     }
 
