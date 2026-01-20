@@ -9,5 +9,7 @@ import java.util.Optional;
 public interface CardRepository extends JpaRepository<Card, Long> {
     Optional<Card> findByCardNumber(String cardNumber);
 
+    boolean existsByCardNumber(String cardNumber);
+
     List<Card> findByAccount_User_Id(Long userId);
 }

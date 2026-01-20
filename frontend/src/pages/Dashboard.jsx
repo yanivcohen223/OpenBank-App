@@ -1,46 +1,89 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router-dom';
 import {
     ArrowUpRight, ArrowDownLeft, Send, CreditCard,
     History, FileText, TrendingUp, MoreHorizontal,
-    DollarSign, Calendar
+    DollarSign, Calendar, Bell, X
 } from 'lucide-react';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid,
-    Tooltip as RechartsTooltip, ResponsiveContainer
+    Tooltip as RechartsTooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend
 } from 'recharts';
+
+import api from '../api/api';
 
 const Dashboard = () => {
     const { user } = useAuth();
     const [dashboardData, setDashboardData] = useState(null);
+    const [spendingData, setSpendingData] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchDashboardData = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                const response = await fetch('http://localhost:9090/api/user/dashboard', {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
+    // Budget Logic
+    const [budget, setBudget] = useState(2000);
+    const [isEditingBudget, setIsEditingBudget] = useState(false);
+    const [newBudget, setNewBudget] = useState('');
 
-                if (response.ok) {
-                    const data = await response.json();
-                    setDashboardData(data);
-                }
+    // Notifications
+    const [showNotifications, setShowNotifications] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const unreadCount = notifications.filter(n => !n.read).length;
+
+    useEffect(() => {
+        // Load budget from local storage
+        const savedBudget = localStorage.getItem('monthly_budget');
+        if (savedBudget) {
+            setBudget(parseFloat(savedBudget));
+        }
+
+        const fetchData = async () => {
+            try {
+                // Fetch Dashboard Data
+                const dashboardRes = await api.get('/api/user/dashboard');
+                setDashboardData(dashboardRes.data);
+
+                // Fetch Spending Summary
+                const summaryRes = await api.get('/api/transactions/summary');
+                const chartData = Object.keys(summaryRes.data).map(key => ({
+                    name: key,
+                    value: summaryRes.data[key]
+                }));
+                setSpendingData(chartData);
+
+                // Fetch Notifications
+                const notifRes = await api.get('/api/notifications');
+                setNotifications(notifRes.data);
+
             } catch (error) {
-                console.error("Error fetching dashboard data:", error);
+                console.error("Error fetching data:", error);
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchDashboardData();
+        fetchData();
     }, []);
 
-    const formatCurrency = (amount) => {
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount || 0);
+    const handleMarkAsRead = async (id) => {
+        try {
+            await api.put(`/api/notifications/${id}/read`);
+            setNotifications(notifications.map(n =>
+                n.id === id ? { ...n, read: true } : n
+            ));
+        } catch (error) {
+            console.error("Failed to mark as read", error);
+        }
+    };
+
+    const handleSaveBudget = () => {
+        if (!newBudget || isNaN(newBudget)) return;
+        setBudget(parseFloat(newBudget));
+        localStorage.setItem('monthly_budget', newBudget);
+        setIsEditingBudget(false);
+    };
+
+    const formatCurrency = (amount, currency = 'USD') => {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'USD' }).format(amount || 0);
     };
 
     if (loading) {
@@ -52,7 +95,7 @@ const Dashboard = () => {
     }
 
     return (
-        <div className="w-full min-h-screen bg-slate-50 text-slate-900 font-sans p-6 animate-fade-in">
+        <div className="w-full min-h-screen bg-slate-50 text-slate-900 font-sans p-6 animate-fade-in relative">
             <div className="max-w-7xl mx-auto space-y-8">
 
                 {/* Header Section */}
@@ -65,6 +108,58 @@ const Dashboard = () => {
                         <span className="text-sm font-medium text-slate-500 bg-white px-4 py-2 rounded-xl shadow-sm border border-slate-100 flex items-center gap-2">
                             <Calendar size={16} /> {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                         </span>
+
+                        {/* Notification Bell */}
+                        <div className="relative">
+                            <button
+                                onClick={() => setShowNotifications(!showNotifications)}
+                                className="p-2 bg-white rounded-xl shadow-sm border border-slate-100 text-slate-500 hover:text-slate-900 transition-colors relative"
+                            >
+                                <Bell size={20} />
+                                {unreadCount > 0 && (
+                                    <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+                                )}
+                            </button>
+
+                            {/* Popup */}
+                            {showNotifications && (
+                                <div className="absolute right-0 top-12 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 z-50 animate-fade-in-up">
+                                    <div className="p-4 border-b border-slate-100 flex justify-between items-center">
+                                        <h3 className="font-bold text-slate-900">Notifications</h3>
+                                        <button onClick={() => setShowNotifications(false)} className="text-slate-400 hover:text-slate-700">
+                                            <X size={16} />
+                                        </button>
+                                    </div>
+                                    <div className="max-h-64 overflow-y-auto custom-scrollbar">
+                                        {notifications.length === 0 ? (
+                                            <div className="p-6 text-center text-slate-400 text-sm">
+                                                <p>No new notifications</p>
+                                                <p className="text-xs mt-1">Everything caught up!</p>
+                                            </div>
+                                        ) : (
+                                            notifications.map(n => (
+                                                <div
+                                                    key={n.id}
+                                                    onClick={() => !n.read && handleMarkAsRead(n.id)}
+                                                    className={`p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer ${!n.read ? 'bg-blue-50/50' : 'opacity-60'}`}
+                                                >
+                                                    <div className="flex justify-between items-start mb-1">
+                                                        <h4 className={`font-bold text-sm ${!n.read ? 'text-slate-900' : 'text-slate-600'}`}>{n.title}</h4>
+                                                        <span className="text-[10px] text-slate-400">
+                                                            {new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-slate-500 line-clamp-2">{n.message}</p>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                    <div className="p-2 bg-slate-50 rounded-b-2xl text-center">
+                                        <Link to="/settings" className="text-xs font-bold text-brand-600 hover:text-brand-700">View Settings</Link>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </header>
 
@@ -84,7 +179,8 @@ const Dashboard = () => {
                                 <div>
                                     <p className="text-slate-400 font-medium mb-1 tracking-wide">Total Balance</p>
                                     <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-white mb-4">
-                                        {formatCurrency(dashboardData?.account?.balance)}
+                                        {/* Safe Access for Currency */}
+                                        {formatCurrency(dashboardData?.account?.balance, dashboardData?.account?.currency || 'USD')}
                                     </h2>
                                     <div className="flex items-center gap-2 text-emerald-400 bg-emerald-400/10 w-fit px-3 py-1.5 rounded-full border border-emerald-400/20">
                                         <TrendingUp size={16} />
@@ -103,30 +199,64 @@ const Dashboard = () => {
                         {/* 2. Quick Actions Row */}
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {[
-                                { icon: Send, label: 'Transfer', color: 'bg-brand-50 text-brand-600' },
-                                { icon: CreditCard, label: 'Pay Bills', color: 'bg-purple-50 text-purple-600' },
-                                { icon: History, label: 'History', color: 'bg-orange-50 text-orange-600' },
-                                { icon: FileText, label: 'Statements', color: 'bg-emerald-50 text-emerald-600' },
+                                { icon: Send, label: 'Transfer', color: 'bg-brand-50 text-brand-600', link: '/transfers' },
+                                { icon: CreditCard, label: 'Savings', color: 'bg-purple-50 text-purple-600', link: '/savings' },
+                                { icon: History, label: 'History', color: 'bg-orange-50 text-orange-600', link: '/history' },
+                                { icon: FileText, label: 'Files', color: 'bg-emerald-50 text-emerald-600', link: '/files' },
                             ].map((action, i) => (
-                                <button key={i} className="group flex flex-col items-center justify-center p-6 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
+                                <Link key={i} to={action.link} className="group flex flex-col items-center justify-center p-6 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300">
                                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-3 ${action.color} group-hover:scale-110 transition-transform duration-300`}>
                                         <action.icon size={26} />
                                     </div>
                                     <span className="text-sm font-bold text-slate-700">{action.label}</span>
-                                </button>
+                                </Link>
                             ))}
                         </div>
 
-                        {/* 3. Monthly Expense Chart */}
+                        {/* 3. Monthly Expenses (Spending Structure) */}
                         <div className="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm">
                             <div className="flex justify-between items-center mb-6">
-                                <h3 className="text-lg font-bold text-slate-900">Monthly Expenses</h3>
+                                <div>
+                                    <h3 className="text-lg font-bold text-slate-900">Spending Categories</h3>
+                                    <p className="text-xs text-slate-500">Based on recent transactions</p>
+                                </div>
                                 <button className="p-2 hover:bg-slate-50 rounded-lg text-slate-400 transition-colors">
                                     <MoreHorizontal size={20} />
                                 </button>
                             </div>
-                            <div className="h-[300px] w-full flex items-center justify-center text-slate-400">
-                                Chart Data Not Available
+                            <div className="h-[300px] w-full flex items-center justify-center">
+                                {spendingData && spendingData.length > 0 ? (
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <PieChart>
+                                            <Pie
+                                                data={spendingData}
+                                                cx="50%"
+                                                cy="50%"
+                                                innerRadius={80} // Thinner ring
+                                                outerRadius={100}
+                                                paddingAngle={5}
+                                                dataKey="value"
+                                                stroke="none"
+                                            >
+                                                {spendingData.map((entry, index) => (
+                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                ))}
+                                            </Pie>
+                                            <RechartsTooltip
+                                                formatter={(value) => formatCurrency(value)}
+                                                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                                            />
+                                            <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                                        </PieChart>
+                                    </ResponsiveContainer>
+                                ) : (
+                                    <div className="text-slate-400 text-sm flex flex-col items-center">
+                                        <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-2">
+                                            <History size={24} className="text-slate-300" />
+                                        </div>
+                                        No recent spending data
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -139,9 +269,9 @@ const Dashboard = () => {
                         <div className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm h-full max-h-[800px] flex flex-col">
                             <div className="flex items-center justify-between mb-6">
                                 <h3 className="text-lg font-bold text-slate-900">Recent Transactions</h3>
-                                <button className="text-sm font-bold text-brand-600 hover:text-brand-700 hover:bg-brand-50 px-3 py-1 rounded-lg transition-colors">
+                                <Link to="/history" className="text-sm font-bold text-brand-600 hover:text-brand-700 hover:bg-brand-50 px-3 py-1 rounded-lg transition-colors">
                                     View All
-                                </button>
+                                </Link>
                             </div>
 
                             <div className="space-y-4 overflow-y-auto pr-2 custom-scrollbar flex-1">
@@ -159,7 +289,7 @@ const Dashboard = () => {
                                                     <h4 className="font-bold text-slate-900 text-sm truncate">
                                                         {tx.receiverAccountNumber === dashboardData.account.accountNumber ? "Received" : "Sent"}
                                                     </h4>
-                                                    <p className="text-xs text-slate-500 truncate">{tx.type}</p>
+                                                    <p className="text-xs text-slate-500 truncate">{tx.type} • {tx.category || 'General'}</p>
                                                 </div>
                                             </div>
                                             <div className="text-right">
@@ -177,17 +307,35 @@ const Dashboard = () => {
                             </div>
 
                             <div className="mt-6 pt-6 border-t border-slate-100">
-                                <div className="bg-slate-50 rounded-xl p-4 flex items-center gap-3">
-                                    <div className="p-2 bg-white rounded-lg shadow-sm text-brand-600">
-                                        <DollarSign size={20} />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Monthly Limit</p>
-                                        <div className="w-full h-1.5 bg-slate-200 rounded-full mt-2 w-32">
-                                            <div className="bg-brand-500 h-1.5 rounded-full w-[65%]"></div>
+                                <div className="bg-slate-50 rounded-xl p-4 flex flex-col gap-3">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-white rounded-lg shadow-sm text-brand-600">
+                                            <DollarSign size={20} />
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Monthly Budget</p>
+                                            {isEditingBudget ? (
+                                                <div className="flex items-center gap-2 mt-1">
+                                                    <input
+                                                        type="number"
+                                                        value={newBudget}
+                                                        onChange={(e) => setNewBudget(e.target.value)}
+                                                        placeholder={budget}
+                                                        className="w-20 px-2 py-1 text-sm border rounded"
+                                                        autoFocus
+                                                    />
+                                                    <button onClick={handleSaveBudget} className="text-xs bg-brand-600 text-white px-2 py-1 rounded">Save</button>
+                                                </div>
+                                            ) : (
+                                                <p className="text-sm font-bold text-slate-900">{formatCurrency(budget)}</p>
+                                            )}
                                         </div>
                                     </div>
-                                    <span className="ml-auto text-xs font-bold text-slate-700">65%</span>
+                                    {!isEditingBudget && (
+                                        <button onClick={() => setIsEditingBudget(true)} className="w-full py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors">
+                                            Edit Budget
+                                        </button>
+                                    )}
                                 </div>
                             </div>
 

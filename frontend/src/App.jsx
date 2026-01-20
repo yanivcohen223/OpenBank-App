@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Menu, Globe } from 'lucide-react';
 import Sidebar from './components/Sidebar';
@@ -15,6 +15,10 @@ import Accounts from './pages/Accounts';
 import Cards from './pages/Cards';
 import Transfers from './pages/Transfers';
 import Settings from './pages/Settings';
+import Files from './pages/Files';
+import History from './pages/History';
+import Savings from './pages/Savings';
+import Investments from './pages/Investments';
 
 const ProtectedRoute = ({ children }) => {
     const { user, loading } = useAuth();
@@ -30,41 +34,41 @@ const AdminRoute = ({ children }) => {
     return children;
 };
 
-// Layout Component to manage Sidebar and Header
-const Layout = ({ children }) => {
+// Layout for Public Pages (Login, Register, Home)
+const PublicLayout = ({ children }) => {
+    return <div className="min-h-screen bg-slate-50">{children}</div>;
+};
+
+// Layout for Dashboard/Protected Pages
+const DashboardLayout = () => {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const location = useLocation();
 
-    // Hide Layout on Login/Register/Home
-    const isPublic = ['/login', '/register', '/'].includes(location.pathname);
-    if (isPublic) return children;
+    // Close sidebar on route change (mobile)
+    React.useEffect(() => {
+        setIsSidebarOpen(false);
+    }, [location.pathname]);
 
     return (
         <div className="min-h-screen bg-slate-50">
-            {/* Top Header */}
-            <header className="bg-white border-b border-slate-200 h-16 px-4 flex items-center justify-between sticky top-0 z-30">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => setIsSidebarOpen(true)}
-                        className="p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"
-                    >
-                        <Menu size={24} />
-                    </button>
-                    <div className="flex items-center gap-2">
-                        <div className="h-8 w-8 bg-brand-600 rounded-lg flex items-center justify-center">
-                            <Globe className="text-white" size={18} />
-                        </div>
-                        <h1 className="text-lg font-bold text-slate-900 tracking-tight">Open Bank</h1>
-                    </div>
-                </div>
-            </header>
-
-            {/* Sidebar Overlay */}
             <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
-            {/* Main Content - Full Width */}
-            <main className="w-full">
-                {children}
+            {/* Mobile Header */}
+            <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 sticky top-0 z-30">
+                <div className="flex items-center gap-2">
+                    <div className="h-8 w-8 bg-brand-600 rounded-lg flex items-center justify-center">
+                        <Globe className="text-white" size={18} />
+                    </div>
+                    <span className="font-bold text-lg text-slate-900">Open Bank</span>
+                </div>
+                <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-slate-600 hover:bg-slate-50 rounded-lg">
+                    <Menu size={24} />
+                </button>
+            </div>
+
+            {/* Main Content Area - Pushed by Sidebar on Desktop */}
+            <main className="lg:ml-72 min-h-screen transition-all duration-300">
+                <Outlet />
             </main>
         </div>
     );
@@ -75,50 +79,33 @@ function App() {
         <AuthProvider>
             <Router>
                 <AutoLogoutHandler />
-                <Layout>
-                    <Routes>
+                <Routes>
+                    {/* Public Routes */}
+                    <Route element={<PublicLayout><Outlet /></PublicLayout>}>
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
+                        <Route path="/" element={<Home />} />
+                    </Route>
 
-                        <Route path="/dashboard" element={
-                            <ProtectedRoute>
-                                <Dashboard />
-                            </ProtectedRoute>
-                        } />
-
-                        <Route path="/accounts" element={
-                            <ProtectedRoute>
-                                <Accounts />
-                            </ProtectedRoute>
-                        } />
-
-                        <Route path="/cards" element={
-                            <ProtectedRoute>
-                                <Cards />
-                            </ProtectedRoute>
-                        } />
-
-                        <Route path="/transfers" element={
-                            <ProtectedRoute>
-                                <Transfers />
-                            </ProtectedRoute>
-                        } />
-
-                        <Route path="/settings" element={
-                            <ProtectedRoute>
-                                <Settings />
-                            </ProtectedRoute>
-                        } />
+                    {/* Protected Dashboard Routes */}
+                    <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/accounts" element={<Accounts />} />
+                        <Route path="/cards" element={<Cards />} />
+                        <Route path="/transfers" element={<Transfers />} />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="/files" element={<Files />} />
+                        <Route path="/history" element={<History />} />
+                        <Route path="/savings" element={<Savings />} />
+                        <Route path="/investments" element={<Investments />} />
 
                         <Route path="/admin" element={
                             <AdminRoute>
                                 <AdminAudit />
                             </AdminRoute>
                         } />
-
-                        <Route path="/" element={<Home />} />
-                    </Routes>
-                </Layout>
+                    </Route>
+                </Routes>
             </Router>
         </AuthProvider>
     );

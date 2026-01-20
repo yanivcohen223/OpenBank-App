@@ -1,416 +1,287 @@
 import React, { useState } from 'react';
-import Sidebar from '../components/Sidebar';
+import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import {
-    ArrowRight, Building, Globe, RefreshCw, CheckCircle, ShieldCheck,
-    CreditCard, User, History, ChevronRight
+    Send, User, ArrowRight, CheckCircle, Shield,
+    Lock, Smartphone, AlertCircle, X, ChevronLeft
 } from 'lucide-react';
-
-// --- MOCK DATA ---
-const MOCK_ACCOUNTS = [
-    { id: 'acc_1', name: 'Main Checking', balance: 12450.00, number: '**** 4532' },
-    { id: 'acc_2', name: 'Savings Goal', balance: 3200.50, number: '**** 7512' },
-    { id: 'acc_3', name: 'Business Expense', balance: 500.00, number: '**** 1111' },
-];
-
-const SAVED_RECIPIENTS = [
-    { id: 1, name: 'Alice Smith', bank: 'Chase', number: '**** 8899', type: 'external' },
-    { id: 2, name: 'Bob Jones', bank: 'Internal', number: '**** 1234', type: 'internal' },
-    { id: 3, name: 'Landlord', bank: 'Wells Fargo', number: '**** 5544', type: 'external' },
-];
-
-const RECENT_TRANSFERS = [
-    { id: 101, to: 'Alice Smith', amount: 50.00, date: 'Today' },
-    { id: 102, to: 'Netflix', amount: 15.99, date: 'Yesterday' },
-    { id: 103, to: 'Landlord', amount: 1200.00, date: 'Mar 01' },
-];
+import api from '../api/api';
 
 const Transfers = () => {
-    // --- STATE ---
+    const { user } = useAuth();
+    const navigate = useNavigate();
+
+    // Steps: 1=Select, 2=Details, 3=Review, 4=PIN, 5=Success
     const [step, setStep] = useState(1);
-    const [loading, setLoading] = useState(false);
-    const [transferType, setTransferType] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
+
     const [formData, setFormData] = useState({
-        fromAccount: MOCK_ACCOUNTS[0].id,
-        toAccount: '',
+        recipient: '',
         amount: '',
-        recipientName: '',
-        bankName: '',
-        iban: '',
-        swift: '',
-        date: 'now', // 'now' or 'schedule'
-        scheduleDate: ''
+        note: '',
+        type: 'INTERNAL' // INTERNAL | EXTERNAL | PEER
     });
 
-    // --- HANDLERS ---
-    const handleNext = () => {
-        if (step === 2) {
-            // Validate step 2
-            if (!formData.amount || parseFloat(formData.amount) <= 0) {
-                alert("Please enter a valid amount");
-                return;
-            }
-        }
-        setStep(prev => prev + 1);
-    };
+    const [pin, setPin] = useState(['', '', '', '']);
 
-    const handleBack = () => setStep(prev => prev - 1);
+    // PIN Handling
+    const handlePinChange = (index, value) => {
+        if (value.length > 1) return;
+        const newPin = [...pin];
+        newPin[index] = value;
+        setPin(newPin);
 
-    const handleConfirm = () => {
-        setLoading(true);
-        // Simulate Security Check
-        setTimeout(() => {
-            setLoading(false);
-            setStep(4);
-        }, 2000);
-    };
-
-    const handleTypeSelect = (type) => {
-        setTransferType(type);
-        setStep(2);
-    };
-
-    const handleRecipientSelect = (e) => {
-        const recipientId = parseInt(e.target.value);
-        if (!recipientId) return;
-        const recipient = SAVED_RECIPIENTS.find(r => r.id === recipientId);
-        if (recipient) {
-            setFormData(prev => ({
-                ...prev,
-                recipientName: recipient.name,
-                bankName: recipient.bank,
-                toAccount: recipient.number
-            }));
+        // Auto-focus next
+        if (value && index < 3) {
+            document.getElementById(`pin-${index + 1}`).focus();
         }
     };
 
-    // --- RENDER HELPERS ---
+    const handleTransfer = async () => {
+        setIsLoading(true);
+        setError('');
+
+        // Simulate API call delay
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        // Mock Success
+        // In real implementation: await api.post('/transfers', ...)
+        if (pin.join('') === '1234') { // Mock PIN validation
+            setStep(5);
+        } else {
+            setError('Incorrect Security PIN. Please try again.');
+        }
+        setIsLoading(false);
+    };
+
     const formatCurrency = (amount) => {
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
     };
 
-    const getSelectedAccount = () => MOCK_ACCOUNTS.find(a => a.id === formData.fromAccount);
-
-    // --- STEPS COMPONENTS ---
-
-    // STEP 1: TRANSFER TYPE
     const StepOne = () => (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <button onClick={() => handleTypeSelect('internal')} className="group p-6 bg-white border border-slate-200 rounded-2xl hover:border-brand-500 hover:shadow-lg transition-all text-left">
-                <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center mb-4 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                    <RefreshCw size={24} />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">My Accounts</h3>
-                <p className="text-sm text-slate-500 mt-1">Transfer between your balances instantly.</p>
-            </button>
-            <button onClick={() => handleTypeSelect('person')} className="group p-6 bg-white border border-slate-200 rounded-2xl hover:border-brand-500 hover:shadow-lg transition-all text-left">
-                <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                    <User size={24} />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">Another Person</h3>
-                <p className="text-sm text-slate-500 mt-1">Send to another Open Bank user.</p>
-            </button>
-            <button onClick={() => handleTypeSelect('external')} className="group p-6 bg-white border border-slate-200 rounded-2xl hover:border-brand-500 hover:shadow-lg transition-all text-left">
-                <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-4 group-hover:bg-orange-600 group-hover:text-white transition-colors">
-                    <Building size={24} />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">To Another Bank</h3>
-                <p className="text-sm text-slate-500 mt-1">Transfer via Account Number & Routing.</p>
-            </button>
-            <button onClick={() => handleTypeSelect('international')} className="group p-6 bg-white border border-slate-200 rounded-2xl hover:border-brand-500 hover:shadow-lg transition-all text-left">
-                <div className="w-12 h-12 bg-pink-50 text-pink-600 rounded-xl flex items-center justify-center mb-4 group-hover:bg-pink-600 group-hover:text-white transition-colors">
-                    <Globe size={24} />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">International</h3>
-                <p className="text-sm text-slate-500 mt-1">SWIFT / IBAN wire transfers.</p>
-            </button>
+        <div className="space-y-6 animate-fade-in">
+            <div className="text-center mb-8">
+                <h2 className="text-2xl font-bold text-slate-900">Who are you sending money to?</h2>
+                <p className="text-slate-500">Select a recipient type to continue.</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                    { id: 'INTERNAL', label: 'My Accounts', icon: User, desc: 'Transfer between your accounts' },
+                    { id: 'PEER', label: 'Another Person', icon: Smartphone, desc: 'Send to a friend or family' },
+                    { id: 'EXTERNAL', label: 'Bank Account', icon: ArrowRight, desc: 'External bank transfer' },
+                ].map((type) => (
+                    <button
+                        key={type.id}
+                        onClick={() => { setFormData({ ...formData, type: type.id }); setStep(2); }}
+                        className="p-6 rounded-[2rem] bg-white border border-slate-100 shadow-sm hover:shadow-md hover:border-brand-200 hover:bg-brand-50/30 transition-all text-left group"
+                    >
+                        <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mb-4 group-hover:bg-brand-100 group-hover:text-brand-600 transition-colors">
+                            <type.icon size={24} />
+                        </div>
+                        <h3 className="font-bold text-slate-900 mb-1">{type.label}</h3>
+                        <p className="text-xs text-slate-500">{type.desc}</p>
+                    </button>
+                ))}
+            </div>
         </div>
     );
 
-    // STEP 2: DETAILS FORM
     const StepTwo = () => (
-        <div className="space-y-6">
-            {/* Source Account */}
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <label className="block text-xs font-semibold uppercase text-slate-500 mb-2">From</label>
-                <select
-                    value={formData.fromAccount}
-                    onChange={(e) => setFormData({ ...formData, fromAccount: e.target.value })}
-                    className="w-full bg-white p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none"
-                >
-                    {MOCK_ACCOUNTS.map(acc => (
-                        <option key={acc.id} value={acc.id}>
-                            {acc.name} ({formatCurrency(acc.balance)})
-                        </option>
-                    ))}
-                </select>
-                {formData.amount && parseFloat(formData.amount) > getSelectedAccount()?.balance && (
-                    <p className="text-xs text-red-500 mt-2 font-medium">Warning: Insufficient balance</p>
-                )}
+        <div className="max-w-md mx-auto space-y-6 animate-fade-in">
+            <div className="text-center mb-4">
+                <h2 className="text-2xl font-bold text-slate-900">Enter Details</h2>
+                <p className="text-slate-500">How much would you like to send?</p>
             </div>
 
-            {/* Dynamic Destination Fields */}
-            <div>
-                <div className="flex justify-between items-center mb-2">
-                    <label className="block text-xs font-semibold uppercase text-slate-500">To</label>
-                    <select className="text-xs bg-slate-100 p-1 rounded border-none text-slate-600" onChange={handleRecipientSelect}>
-                        <option value="">Select Saved Recipient...</option>
-                        {SAVED_RECIPIENTS.map(r => (
-                            <option key={r.id} value={r.id}>{r.name} - {r.bank}</option>
-                        ))}
-                    </select>
+            <div className="space-y-4">
+                <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2 pl-1">Recipient</label>
+                    <input
+                        type="text"
+                        value={formData.recipient}
+                        onChange={(e) => setFormData({ ...formData, recipient: e.target.value })}
+                        className="w-full p-4 bg-white border border-slate-200 rounded-2xl font-medium focus:ring-2 focus:ring-brand-500 outline-none"
+                        placeholder={formData.type === 'PEER' ? "Email or Phone" : "Account Number"}
+                    />
                 </div>
 
-                {transferType === 'internal' ? (
-                    <select className="w-full bg-white p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none mt-1">
-                        <option>Savings Goal (**** 7512)</option>
-                        <option>Business (**** 1111)</option>
-                    </select>
-                ) : (
-                    <div className="space-y-4">
-                        <input
-                            type="text"
-                            placeholder="Recipient Name"
-                            value={formData.recipientName}
-                            onChange={(e) => setFormData({ ...formData, recipientName: e.target.value })}
-                            className="w-full p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none"
-                        />
-                        {(transferType === 'external' || transferType === 'person') && (
-                            <>
-                                <input
-                                    type="text"
-                                    placeholder="Bank Name"
-                                    value={formData.bankName}
-                                    onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
-                                    className="w-full p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none"
-                                />
-                                <input
-                                    type="text"
-                                    placeholder="Account Number"
-                                    value={formData.toAccount}
-                                    onChange={(e) => setFormData({ ...formData, toAccount: e.target.value })}
-                                    className="w-full p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none"
-                                />
-                            </>
-                        )}
-                        {transferType === 'international' && (
-                            <>
-                                <input type="text" placeholder="IBAN" className="w-full p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none" />
-                                <input type="text" placeholder="SWIFT / BIC Code" className="w-full p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none" />
-                            </>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* Amount & Date */}
-            <div className="grid grid-cols-2 gap-4">
                 <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-500 mb-2">Amount</label>
+                    <label className="block text-sm font-bold text-slate-700 mb-2 pl-1">Amount</label>
                     <div className="relative">
-                        <span className="absolute left-3 top-3 text-slate-400">$</span>
+                        <span className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                         <input
                             type="number"
+                            step="0.01"
                             value={formData.amount}
                             onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                            className="w-full pl-8 p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none font-bold text-lg"
+                            className="w-full p-4 pl-10 bg-white border border-slate-200 rounded-2xl font-bold text-lg text-slate-900 focus:ring-2 focus:ring-brand-500 outline-none"
                             placeholder="0.00"
                         />
                     </div>
                 </div>
+
                 <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-500 mb-2">When</label>
-                    <select
-                        value={formData.date}
-                        onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                        className="w-full p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none"
-                    >
-                        <option value="now">Send Immediately</option>
-                        <option value="schedule">Schedule for Later</option>
-                    </select>
+                    <label className="block text-sm font-bold text-slate-700 mb-2 pl-1">Note (Optional)</label>
+                    <input
+                        type="text"
+                        value={formData.note}
+                        onChange={(e) => setFormData({ ...formData, note: e.target.value })}
+                        className="w-full p-4 bg-white border border-slate-200 rounded-2xl font-medium focus:ring-2 focus:ring-brand-500 outline-none"
+                        placeholder="What is this for?"
+                    />
                 </div>
             </div>
-            {formData.date === 'schedule' && (
-                <input type="date" className="w-full p-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none" />
-            )}
+
+            <button
+                onClick={() => setStep(3)}
+                disabled={!formData.recipient || !formData.amount}
+                className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-800 transition-colors shadow-lg shadow-slate-200"
+            >
+                Review Transfer
+            </button>
+
+            <button onClick={() => setStep(1)} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Cancel</button>
         </div>
     );
 
-    // STEP 3: REVIEW
     const StepThree = () => (
-        <div className="space-y-6">
-            <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                <h3 className="font-bold text-slate-900 mb-4 border-b pb-2">Transaction Summary</h3>
-                <div className="space-y-3 text-sm">
-                    <div className="flex justify-between">
-                        <span className="text-slate-500">From</span>
-                        <span className="font-medium">{getSelectedAccount()?.name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-slate-500">To</span>
-                        <span className="font-medium">{formData.recipientName || 'Savings Goal'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-slate-500">Bank</span>
-                        <span className="font-medium">{formData.bankName || 'Open Bank'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                        <span className="text-slate-500">Date</span>
-                        <span className="font-medium">{formData.date === 'now' ? 'Instant' : 'Scheduled'}</span>
-                    </div>
-                    <div className="h-px bg-slate-200 my-2"></div>
-                    <div className="flex justify-between items-center text-lg">
-                        <span className="font-bold text-slate-700">Total Amount</span>
-                        <span className="font-bold text-brand-600">{formatCurrency(formData.amount)}</span>
-                    </div>
+        <div className="max-w-md mx-auto space-y-6 animate-fade-in">
+            <div className="text-center mb-6">
+                <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Send size={32} />
+                </div>
+                <h2 className="text-2xl font-bold text-slate-900">Review Transfer</h2>
+                <p className="text-slate-500">Please confirm the details below.</p>
+            </div>
+
+            <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 space-y-4">
+                <div className="flex justify-between items-center py-2 border-b border-slate-50">
+                    <span className="text-slate-500">Amount</span>
+                    <span className="text-2xl font-bold text-slate-900">{formatCurrency(formData.amount)}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-slate-50">
+                    <span className="text-slate-500">To</span>
+                    <span className="font-bold text-slate-900 text-right">{formData.recipient}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-slate-50">
+                    <span className="text-slate-500">Note</span>
+                    <span className="font-medium text-slate-900">{formData.note || '-'}</span>
+                </div>
+                <div className="flex justify-between items-center py-2">
+                    <span className="text-slate-500">Fee</span>
+                    <span className="font-bold text-emerald-600">Free</span>
                 </div>
             </div>
 
-            {loading ? (
-                <div className="flex flex-col items-center justify-center p-8 space-y-4">
-                    <div className="w-12 h-12 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin"></div>
-                    <p className="text-sm font-semibold text-slate-600 flex items-center gap-2">
-                        <ShieldCheck size={18} className="text-emerald-500" /> Verifying Security...
-                    </p>
-                </div>
-            ) : (
-                <div className="flex items-start gap-3 p-4 bg-blue-50 text-blue-700 rounded-xl text-sm">
-                    <ShieldCheck size={18} className="mt-0.5 shrink-0" />
-                    <p>By confirming, you agree to the Transfer Terms. Transfers are usually instant but may take up to 24 hours.</p>
-                </div>
-            )}
+            <button
+                onClick={() => setStep(4)}
+                className="w-full py-4 bg-brand-600 text-white font-bold rounded-2xl hover:bg-brand-700 transition-colors shadow-lg shadow-brand-500/30 flex justify-center items-center gap-2"
+            >
+                Confirm & Send <ArrowRight size={20} />
+            </button>
+            <button onClick={() => setStep(2)} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Edit Details</button>
         </div>
     );
 
-    // STEP 4: SUCCESS
     const StepFour = () => (
-        <div className="flex flex-col items-center justify-center py-10 space-y-6 text-center">
-            <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
-                <CheckCircle size={40} />
+        <div className="max-w-md mx-auto space-y-6 animate-fade-in text-center">
+            <div className="mb-8">
+                <div className="w-16 h-16 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Lock size={32} />
+                </div>
+                <h2 className="text-xl font-bold text-slate-900">Enter Security PIN</h2>
+                <p className="text-slate-500">Enter your 4-digit PIN to confirm.</p>
             </div>
+
+            <div className="flex justify-center gap-4 mb-6">
+                {pin.map((digit, index) => (
+                    <input
+                        key={index}
+                        id={`pin-${index}`}
+                        type="password"
+                        maxLength="1"
+                        value={digit}
+                        onChange={(e) => handlePinChange(index, e.target.value)}
+                        className="w-14 h-14 rounded-xl border-2 border-slate-200 text-center text-2xl font-bold focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 outline-none transition-all"
+                    />
+                ))}
+            </div>
+
+            {error && <p className="text-red-500 text-sm font-bold animate-shake">{error}</p>}
+
+            <button
+                onClick={handleTransfer}
+                disabled={isLoading || pin.join('').length !== 4}
+                className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl disabled:opacity-50 hover:bg-slate-800 transition-colors shadow-lg flex justify-center items-center gap-2"
+            >
+                {isLoading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <ShieldCheck size={20} />}
+                {isLoading ? 'Verifying...' : 'Verify & Send'}
+            </button>
+            <button onClick={() => setStep(3)} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Back</button>
+
+            <p className="text-xs text-slate-400 mt-4">Hint: Use '1234' for demo.</p>
+        </div>
+    );
+
+    const StepFive = () => (
+        <div className="max-w-md mx-auto space-y-8 animate-fade-in text-center py-12">
+            <div className="w-24 h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/20 animate-bounce">
+                <CheckCircle size={48} />
+            </div>
+
             <div>
-                <h2 className="text-2xl font-bold text-slate-900">Transfer Successful!</h2>
-                <p className="text-slate-500 mt-1">Your money is on its way.</p>
+                <h2 className="text-3xl font-bold text-slate-900 mb-2">Transfer Successful!</h2>
+                <p className="text-slate-500">You successfully sent <span className="text-slate-900 font-bold">{formatCurrency(formData.amount)}</span> to {formData.recipient}.</p>
             </div>
 
-            <div className="bg-slate-50 rounded-xl p-4 w-full border border-slate-200">
-                <p className="text-xs uppercase text-slate-500 font-semibold mb-1">Transaction ID</p>
-                <p className="font-mono font-medium text-slate-900">TRX-{Math.random().toString(36).substr(2, 9).toUpperCase()}</p>
+            <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">TRANSACTION ID</p>
+                <p className="font-mono text-slate-600">#TRX-{Math.floor(Math.random() * 1000000)}</p>
             </div>
 
-            <div className="flex gap-4 w-full">
-                <button className="flex-1 py-3 border border-slate-300 rounded-xl font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
-                    Download Receipt
-                </button>
-                <button onClick={() => { setStep(1); setFormData({ ...formData, amount: '' }) }} className="flex-1 py-3 bg-brand-600 text-white rounded-xl font-semibold hover:bg-brand-700 transition-colors">
-                    New Transfer
-                </button>
-            </div>
+            <button
+                onClick={() => {
+                    setStep(1);
+                    setFormData({ recipient: '', amount: '', note: '', type: 'INTERNAL' });
+                    setPin(['', '', '', '']);
+                }}
+                className="w-full py-4 bg-slate-900 text-white font-bold rounded-2xl hover:bg-slate-800 transition-colors shadow-lg"
+            >
+                Make Another Transfer
+            </button>
+            <button onClick={() => navigate('/dashboard')} className="w-full text-slate-500 font-bold text-sm hover:text-slate-700">Back to Dashboard</button>
         </div>
     );
 
     return (
-        <div className="flex bg-slate-50 min-h-screen font-sans text-slate-900">
-            <Sidebar />
-
-            <main className="flex-1 p-8 ml-0 lg:ml-64 max-w-[100vw] overflow-x-hidden min-h-screen">
-                <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-8">
-
-                    {/* LEFT: WIZARD */}
-                    <div className="flex-1">
-                        <header className="mb-8">
-                            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Smart Transfers</h1>
-                            <p className="text-slate-500 mt-1">Send money securely to anyone, anywhere.</p>
-                        </header>
-
-                        {/* WIZARD CARD */}
-                        <div className="bg-white rounded-3xl shadow-lg border border-slate-100 overflow-hidden">
-                            {/* Progress Header */}
-                            {step < 4 && (
-                                <div className="bg-slate-50 p-6 border-b border-slate-100">
-                                    <div className="flex items-center justify-between text-sm font-semibold text-slate-500 mb-2">
-                                        <span>Step {step} of 3</span>
-                                        <span className="text-brand-600">{step === 1 ? 'Select Type' : step === 2 ? 'Details' : 'Review'}</span>
-                                    </div>
-                                    <div className="w-full bg-slate-200 rounded-full h-1.5">
-                                        <div className="bg-brand-600 h-1.5 rounded-full transition-all duration-300" style={{ width: `${(step / 3) * 100}%` }}></div>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="p-6 md:p-8">
-                                {step === 1 && <StepOne />}
-                                {step === 2 && <StepTwo />}
-                                {step === 3 && <StepThree />}
-                                {step === 4 && <StepFour />}
-
-                                {/* Navigation Actions */}
-                                {step < 4 && (
-                                    <div className="mt-8 flex justify-between pt-6 border-t border-slate-50">
-                                        {step > 1 ? (
-                                            <button onClick={handleBack} className="text-slate-500 hover:text-slate-800 font-semibold px-4 py-2">
-                                                Back
-                                            </button>
-                                        ) : <div></div>}
-
-                                        {step === 3 ? (
-                                            !loading && (
-                                                <button onClick={handleConfirm} className="bg-brand-600 hover:bg-brand-700 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-brand-500/30 transition-all flex items-center gap-2">
-                                                    Confirm Transfer <ArrowRight size={18} />
-                                                </button>
-                                            )
-                                        ) : (
-                                            <button onClick={handleNext} className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2">
-                                                Continue <ArrowRight size={18} />
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+        <div className="min-h-screen bg-slate-50 p-8 animate-fade-in">
+            <div className="max-w-7xl mx-auto space-y-8">
+                <header className="flex items-center gap-4">
+                    {step > 1 && step < 5 && (
+                        <button onClick={() => setStep(step - 1)} className="p-2 hover:bg-slate-200 rounded-full text-slate-500 transition-colors">
+                            <ChevronLeft size={24} />
+                        </button>
+                    )}
+                    <div>
+                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Transfers</h1>
+                        <p className="text-slate-500 mt-1">Send money securely and instantly.</p>
                     </div>
+                </header>
 
-                    {/* RIGHT: QUICK ACTIONS SIDEBAR (Hidden on mobile) */}
-                    <div className="hidden lg:block w-80 space-y-6">
-
-                        {/* Recent Transfers */}
-                        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                            <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-                                <History size={18} className="text-slate-400" /> Recent Transfers
-                            </h3>
-                            <div className="space-y-4">
-                                {RECENT_TRANSFERS.map(tx => (
-                                    <div key={tx.id} className="flex items-center justify-between group">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 text-xs font-bold">
-                                                {tx.to.charAt(0)}
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-semibold text-slate-900">{tx.to}</p>
-                                                <p className="text-xs text-slate-500">{tx.date}</p>
-                                            </div>
-                                        </div>
-                                        <button className="text-xs font-semibold text-brand-600 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition-colors opacity-0 group-hover:opacity-100">
-                                            Repeat
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                            <button className="w-full mt-4 text-xs font-semibold text-slate-500 hover:text-brand-600">View All History</button>
-                        </div>
-
-                        {/* Quick Recipient */}
-                        <div className="bg-gradient-to-br from-indigo-500 to-purple-600 p-6 rounded-2xl text-white shadow-lg">
-                            <h3 className="font-bold text-lg mb-2">Invite Friends</h3>
-                            <p className="text-indigo-100 text-sm mb-4">Send $50 to a friend and you both get a $10 bonus.</p>
-                            <button className="w-full py-2 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-lg font-semibold text-sm transition-colors">
-                                Send Invite
-                            </button>
-                        </div>
-
+                <div className="bg-white rounded-[2.5rem] p-8 md:p-12 shadow-sm border border-slate-100 min-h-[500px] flex items-center justify-center relative overflow-hidden">
+                    {/* Background decoration */}
+                    <div className="absolute top-0 right-0 w-96 h-96 bg-brand-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+                    <div className="relative z-10 w-full">
+                        {step === 1 && <StepOne />}
+                        {step === 2 && <StepTwo />}
+                        {step === 3 && <StepThree />}
+                        {step === 4 && <StepFour />}
+                        {step === 5 && <StepFive />}
                     </div>
-
                 </div>
-            </main>
+            </div>
         </div>
     );
 };

@@ -9,7 +9,6 @@ import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 import com.banking.service.TransactionService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -17,10 +16,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/user")
-@RequiredArgsConstructor
 public class UserController {
 
     private final UserRepository userRepository;
@@ -28,20 +27,48 @@ public class UserController {
     private final TransactionRepository transactionRepository;
     private final TransactionService transactionService;
 
+    public UserController(UserRepository userRepository, AccountRepository accountRepository,
+            TransactionRepository transactionRepository, TransactionService transactionService) {
+        this.userRepository = userRepository;
+        this.accountRepository = accountRepository;
+        this.transactionRepository = transactionRepository;
+        this.transactionService = transactionService;
+    }
+
     @GetMapping("/dashboard")
     public ResponseEntity<?> getDashboard(@AuthenticationPrincipal UserDetails userDetails) {
-        @SuppressWarnings("null")
-        User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
-        Account account = accountRepository.findByUserId(user.getId()).get(0);
+        try {
+            @SuppressWarnings("null")
+            User user = userRepository.findByEmail(userDetails.getUsername())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
 
-        List<Transaction> recentTransactions = transactionRepository
-                .findTop5BySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(
-                        account.getAccountNumber(), account.getAccountNumber());
+            List<Account> accounts = accountRepository.findByUserId(user.getId());
 
-        return ResponseEntity.ok(Map.of(
-                "user", user,
-                "account", account,
-                "recentTransactions", recentTransactions));
+            if (accounts.isEmpty()) {
+                return ResponseEntity.badRequest().body("No accounts found. Please create an account first.");
+            }
+
+            // Robust Selection: Validates explicitly against Enums
+            // Priority: CHECKING -> SAVINGS -> Any
+            Account account = accounts.stream()
+                    .filter(a -> a.getType() == com.banking.model.AccountType.CHECKING)
+                    .findFirst()
+                    .or(() -> accounts.stream().filter(a -> a.getType() == com.banking.model.AccountType.SAVINGS)
+                            .findFirst())
+                    .orElse(accounts.get(0));
+
+            List<Transaction> recentTransactions = transactionRepository
+                    .findTop5BySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(
+                            account.getAccountNumber(), account.getAccountNumber());
+
+            return ResponseEntity.ok(Map.of(
+                    "user", user,
+                    "account", account,
+                    "recentTransactions", recentTransactions));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("Dashboard Error: " + e.getMessage());
+        }
     }
 
     @GetMapping("/transactions")
@@ -60,5 +87,20 @@ public class UserController {
             @RequestBody @Valid Dtos.TransferRequest request) {
         transactionService.transfer(userDetails.getUsername(), request);
         return ResponseEntity.ok("Transfer successful");
+    }
+
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateProfile(@AuthenticationPrincipal UserDetails userDetails,
+            @RequestBody Dtos.UpdateProfileRequest request) {
+        @SuppressWarnings("null")
+        User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
+
+        if (request.getPhoneNumber() != null)
+            user.setPhoneNumber(request.getPhoneNumber());
+        if (request.getAddress() != null)
+            user.setAddress(request.getAddress());
+
+        userRepository.save(user);
+        return ResponseEntity.ok(user);
     }
 }

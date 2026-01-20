@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (email, password) => {
         try {
-            const response = await api.post('/auth/login', { email, password });
+            const response = await api.post('/api/auth/login', { email, password });
             const { token, role, fullName } = response.data;
 
             localStorage.setItem('token', token);
@@ -36,13 +36,15 @@ export const AuthProvider = ({ children }) => {
             return true;
         } catch (error) {
             console.error("Login failed", error);
-            return false;
+            localStorage.removeItem('token'); // Clear any stale token
+            setToken(null);
+            throw error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : "Login failed");
         }
     };
 
-    const register = async (fullName, email, password) => {
+    const register = async (fullName, email, password, phoneNumber, address) => {
         try {
-            const response = await api.post('/auth/register', { fullName, email, password });
+            const response = await api.post('/api/auth/register', { fullName, email, password, phoneNumber, address });
             const { token, role, fullName: name } = response.data;
 
             localStorage.setItem('token', token);
@@ -54,7 +56,9 @@ export const AuthProvider = ({ children }) => {
             return true;
         } catch (error) {
             console.error("Registration failed", error);
-            throw error;
+            localStorage.removeItem('token');
+            setToken(null);
+            throw error.response?.data?.message || (typeof error.response?.data === 'string' ? error.response.data : "Registration failed");
         }
     };
 

@@ -16,4 +16,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     boolean existsByAccountNumber(String accountNumber);
 
     List<Account> findByUser(com.banking.model.User user);
+
+    long countByUserAndType(com.banking.model.User user, com.banking.model.AccountType type);
+
+    long countByUserAndTypeAndCurrency(com.banking.model.User user, com.banking.model.AccountType type,
+            String currency);
 }

@@ -7,21 +7,30 @@ import com.banking.model.User;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Collections;
 
 //import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Service
-@RequiredArgsConstructor
 public class TransactionService {
 
         private final AccountRepository accountRepository;
         private final TransactionRepository transactionRepository;
         private final UserRepository userRepository;
         private final AuditLogService auditLogService;
+
+        public TransactionService(AccountRepository accountRepository, TransactionRepository transactionRepository,
+                        UserRepository userRepository, AuditLogService auditLogService) {
+                this.accountRepository = accountRepository;
+                this.transactionRepository = transactionRepository;
+                this.userRepository = userRepository;
+                this.auditLogService = auditLogService;
+        }
 
         @SuppressWarnings("null")
         @Transactional
@@ -63,10 +72,16 @@ public class TransactionService {
                                 .amount(request.getAmount())
                                 .timestamp(LocalDateTime.now())
                                 .type(Transaction.TransactionType.TRANSFER)
+                                .category("Transfer")
                                 .build();
 
                 transactionRepository.save(transaction);
                 auditLogService.log("TRANSFER_SUCCESS", senderEmail,
                                 "Transferred " + request.getAmount() + " to " + request.getReceiverAccountNumber());
+        }
+
+        public List<Transaction> getTransactionsByCard(Long cardId) {
+                List<Transaction> transactions = transactionRepository.findByCardIdOrderByTimestampDesc(cardId);
+                return transactions != null ? transactions : Collections.emptyList();
         }
 }

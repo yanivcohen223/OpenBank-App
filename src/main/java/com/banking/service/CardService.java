@@ -2,26 +2,41 @@ package com.banking.service;
 
 import com.banking.model.Account;
 import com.banking.model.Card;
+import com.banking.model.CardStatus;
 import com.banking.model.CardType;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.CardRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Random;
 
 @Service
-@RequiredArgsConstructor
 public class CardService {
 
     private final CardRepository cardRepository;
     private final AccountRepository accountRepository;
+    private final com.banking.repository.TransactionRepository transactionRepository;
 
+    public CardService(CardRepository cardRepository, AccountRepository accountRepository,
+            com.banking.repository.TransactionRepository transactionRepository) {
+        this.cardRepository = cardRepository;
+        this.accountRepository = accountRepository;
+        this.transactionRepository = transactionRepository;
+    }
+
+    @SuppressWarnings("null")
     public Card createCard(Long userId, Long accountId, CardType type) {
-        @SuppressWarnings("null")
+
+        // Validate Limit (Max 4 cards)
+        List<Card> existingCards = cardRepository.findByAccount_User_Id(userId);
+        if (existingCards.size() >= 4) {
+            throw new RuntimeException("Card limit reached (4/4)");
+        }
+
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
@@ -29,16 +44,32 @@ public class CardService {
             throw new RuntimeException("Account does not belong to user");
         }
 
-        String cardNumber = generateCardNumber();
+        String bin;
+        switch (type) {
+            case MASTERCARD:
+                bin = "5326";
+                break;
+            case AMEX:
+                bin = "3782";
+                break;
+            case DINERS:
+                bin = "3614";
+                break;
+            default:
+                bin = "4580"; // VISA
+        }
+        String cardNumber = generateCardNumber(bin);
         String cvv = String.format("%03d", new Random().nextInt(1000));
+        String pin = String.format("%04d", new Random().nextInt(10000));
 
-        @SuppressWarnings("null")
         Card card = Card.builder()
                 .cardNumber(cardNumber)
                 .cvv(cvv)
+                .pin(pin)
                 .expiryDate(LocalDate.now().plusYears(4))
-                .isFrozen(false)
-                .spendingLimit(new BigDecimal("5000.00")) // Default limit
+                .status(CardStatus.ACTIVE)
+                .spendingLimit(new BigDecimal("5000.00"))
+                .monthlySpending(BigDecimal.ZERO)
                 .type(type)
                 .account(account)
                 .build();
@@ -48,11 +79,18 @@ public class CardService {
 
     @SuppressWarnings("null")
     public List<Card> getUserCards(Long userId) {
-        return cardRepository.findByAccount_User_Id(userId);
+        List<Card> cards = cardRepository.findByAccount_User_Id(userId);
+        LocalDateTime startOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+
+        for (Card card : cards) {
+            BigDecimal spending = transactionRepository.calculateMonthlySpending(
+                    card.getAccount().getAccountNumber(), startOfMonth);
+            card.setMonthlySpending(spending != null ? spending : BigDecimal.ZERO);
+        }
+        return cards;
     }
 
     public void toggleFreeze(Long cardId, Long userId) {
-        @SuppressWarnings("null")
         Card card = cardRepository.findById(cardId)
                 .orElseThrow(() -> new RuntimeException("Card not found"));
 
@@ -60,17 +98,32 @@ public class CardService {
             throw new RuntimeException("Unauthorized");
         }
 
-        card.setFrozen(!card.isFrozen());
+        if (card.getStatus() == CardStatus.CANCELED) {
+            throw new RuntimeException("Cannot freeze a canceled card");
+        }
+
+        card.setStatus(card.getStatus() == CardStatus.FROZEN ? CardStatus.ACTIVE : CardStatus.FROZEN);
         cardRepository.save(card);
     }
 
-    @SuppressWarnings("null")
-    private String generateCardNumber() {
+    public void cancelCard(Long cardId, Long userId) {
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new RuntimeException("Card not found"));
+
+        if (!card.getAccount().getUser().getId().equals(userId)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        card.setStatus(CardStatus.CANCELED);
+        cardRepository.save(card);
+    }
+
+    private String generateCardNumber(String bin) {
         Random random = new Random();
         String cardNumber;
         do {
-            StringBuilder sb = new StringBuilder("4"); // Visa start
-            for (int i = 0; i < 15; i++) {
+            StringBuilder sb = new StringBuilder(bin);
+            for (int i = 0; i < (16 - bin.length()); i++) {
                 sb.append(random.nextInt(10));
             }
             cardNumber = sb.toString();

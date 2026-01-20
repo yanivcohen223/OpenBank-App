@@ -2,16 +2,11 @@ package com.banking.service;
 
 import com.banking.dto.Dtos;
 import com.banking.model.Account;
-import com.banking.model.Card;
-import com.banking.model.CardType;
 import com.banking.model.Role;
-import com.banking.model.Transaction;
 import com.banking.model.User;
 import com.banking.repository.AccountRepository;
-import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 import com.banking.security.JwtService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,28 +14,35 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Random;
 
 @Service
-@RequiredArgsConstructor
 public class AuthService {
 
         private final UserRepository userRepository;
         private final AccountRepository accountRepository;
-        private final com.banking.repository.CardRepository cardRepository;
         private final PasswordEncoder passwordEncoder;
         private final JwtService jwtService;
         private final AuthenticationManager authenticationManager;
         private final AuditLogService auditLogService;
 
+        public AuthService(UserRepository userRepository, AccountRepository accountRepository,
+                        PasswordEncoder passwordEncoder, JwtService jwtService,
+                        AuthenticationManager authenticationManager, AuditLogService auditLogService) {
+                this.userRepository = userRepository;
+                this.accountRepository = accountRepository;
+                this.passwordEncoder = passwordEncoder;
+                this.jwtService = jwtService;
+                this.authenticationManager = authenticationManager;
+                this.auditLogService = auditLogService;
+        }
+
         @SuppressWarnings("null")
         @Transactional
         public Dtos.AuthResponse register(Dtos.RegisterRequest request) {
                 if (userRepository.existsByEmail(request.getEmail())) {
-                        throw new RuntimeException("Email already overlaps");
+                        throw new IllegalArgumentException("Email is already in use");
                 }
 
                 @SuppressWarnings("null")
@@ -48,10 +50,18 @@ public class AuthService {
                                 .fullName(request.getFullName())
                                 .email(request.getEmail())
                                 .password(passwordEncoder.encode(request.getPassword()))
+                                .phoneNumber(request.getPhoneNumber())
+                                .address(request.getAddress())
                                 .roles(new HashSet<>(Collections.singletonList(Role.USER)))
                                 .build();
 
-                var savedUser = userRepository.save(user);
+                User savedUser;
+                try {
+                        savedUser = userRepository.save(user);
+                } catch (Exception e) {
+                        e.printStackTrace(); // Critical for debugging 500 errors
+                        throw new RuntimeException("Database error during user registration: " + e.getMessage(), e);
+                }
 
                 // Generate Checking Account with 0.00 Balance
                 String checkingAccountNumber = generateAccountNumber();
@@ -61,22 +71,18 @@ public class AuthService {
                                 .name("Main Account")
                                 .type(com.banking.model.AccountType.CHECKING)
                                 .balance(BigDecimal.ZERO)
+                                .currency("USD")
                                 .user(savedUser)
                                 .build();
-                accountRepository.save(checkingAccount);
+                try {
+                        accountRepository.save(checkingAccount);
+                } catch (Exception e) {
+                        e.printStackTrace();
+                        throw new RuntimeException("Failed to create main account for user: " + e.getMessage(), e);
+                }
 
-                // Create One Credit Card linked to the account
-                Card card = Card.builder()
-                                .cardNumber(generate16DigitCardNumber())
-                                .cvv(generateCVV())
-                                .expiryDate(java.time.LocalDate.now().plusYears(5))
-                                .pin("1234") // Default PIN
-                                .isFrozen(false)
-                                .spendingLimit(new BigDecimal("5000.00"))
-                                .type(CardType.VISA)
-                                .account(checkingAccount)
-                                .build();
-                cardRepository.save(card);
+                // NO Card created by default for new users (Zero State)
+                // Card card = Card.builder()...
 
                 auditLogService.log("REGISTER_SUCCESS", user.getEmail(),
                                 "User registered with account " + checkingAccountNumber + " and new card.");
@@ -90,44 +96,34 @@ public class AuthService {
         }
 
         public Dtos.AuthResponse login(Dtos.LoginRequest request) {
-                authenticationManager.authenticate(
-                                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
+                try {
+                        authenticationManager.authenticate(
+                                        new UsernamePasswordAuthenticationToken(request.getEmail(),
+                                                        request.getPassword()));
 
-                @SuppressWarnings("null")
-                var user = userRepository.findByEmail(request.getEmail())
-                                .orElseThrow();
+                        @SuppressWarnings("null")
+                        var user = userRepository.findByEmail(request.getEmail())
+                                        .orElseThrow();
 
-                var token = jwtService.generateToken(user);
-                String role = user.getRoles().contains(Role.ADMIN) ? "ADMIN" : "USER";
+                        var token = jwtService.generateToken(user);
+                        String role = user.getRoles().contains(Role.ADMIN) ? "ADMIN" : "USER";
 
-                auditLogService.log("LOGIN_SUCCESS", user.getEmail(), "User logged in");
+                        auditLogService.log("LOGIN_SUCCESS", user.getEmail(), "User logged in");
 
-                return Dtos.AuthResponse.builder()
-                                .token(token)
-                                .fullName(user.getFullName())
-                                .role(role)
-                                .build();
-        }
-
-        private String generate16DigitCardNumber() {
-                Random random = new Random();
-                StringBuilder sb = new StringBuilder();
-                // Start with 4 is common for Visa
-                sb.append("4");
-                for (int i = 0; i < 15; i++) {
-                        sb.append(random.nextInt(10));
+                        return Dtos.AuthResponse.builder()
+                                        .token(token)
+                                        .fullName(user.getFullName())
+                                        .role(role)
+                                        .build();
+                } catch (Exception e) {
+                        e.printStackTrace(); // Log full stack trace for debugging 500 errors
+                        throw new RuntimeException("Login failed: " + e.getMessage(), e);
                 }
-                return sb.toString();
-        }
-
-        private String generateCVV() {
-                Random random = new Random();
-                return String.format("%03d", random.nextInt(1000));
         }
 
         @SuppressWarnings("null")
         private String generateAccountNumber() {
-                Random random = new Random();
+                java.util.Random random = new java.util.Random();
                 String accountNumber;
                 do {
                         accountNumber = String.format("%010d", Math.abs(random.nextLong()) % 10000000000L);

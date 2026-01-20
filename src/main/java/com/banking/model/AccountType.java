@@ -3,5 +3,9 @@ package com.banking.model;
 public enum AccountType {
     CHECKING,
     SAVINGS,
-    CREDIT
+    CREDIT,
+    INVESTMENT,
+    FOREIGN_CURRENCY,
+    SHARED,
+    BUSINESS
 }

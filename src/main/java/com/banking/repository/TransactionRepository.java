@@ -15,4 +15,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         // For chart data (last 5 transactions)
         List<Transaction> findTop5BySenderAccountNumberOrReceiverAccountNumberOrderByTimestampDesc(String sender,
                         String receiver);
+
+        @org.springframework.data.jpa.repository.Query("SELECT SUM(t.amount) FROM Transaction t WHERE t.senderAccountNumber = :accountNumber AND t.timestamp >= :startDate")
+        java.math.BigDecimal calculateMonthlySpending(String accountNumber, java.time.LocalDateTime startDate);
+
+        java.util.List<Transaction> findByCardIdOrderByTimestampDesc(Long cardId);
 }

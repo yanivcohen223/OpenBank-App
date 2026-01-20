@@ -5,5 +5,7 @@ public enum CardType {
     PHYSICAL,
     VISA,
     MASTERCARD,
-    VISA_INFINITE
+    VISA_INFINITE,
+    AMEX,
+    DINERS
 }
