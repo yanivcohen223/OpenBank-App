@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import api from '../api/api';
 import {
     FileText,
     Download,
@@ -13,56 +14,116 @@ import {
 } from 'lucide-react';
 
 const Files = () => {
-    // Mock Data for Stats
-    const stats = [
-        { label: 'Total Documents', value: '24', icon: FileText, color: 'brand' },
-        { label: 'Last Update', value: '2 hours ago', icon: FileIcon, color: 'blue' },
-        { label: 'Storage Used', value: '12MB / 100MB', icon: Folder, color: 'purple' },
-    ];
-
-    // Mock Data for Categories
-    const categories = [
-        { name: 'Banking', count: 8, date: 'Oct 24, 2025', color: 'blue' },
-        { name: 'Investments', count: 5, date: 'Jan 15, 2026', color: 'purple' },
-        { name: 'Credit Cards', count: 4, date: 'Dec 02, 2025', color: 'emerald' },
-        { name: 'Tax Forms', count: 7, date: 'Jan 20, 2026', color: 'amber' },
-    ];
-
-    // Mock Data for Files
-    const initialFiles = [
-        { id: 1, name: 'Chase_Statement_Oct2025.pdf', type: 'PDF', category: 'Banking', date: 'Oct 24, 2025', size: '2.4 MB' },
-        { id: 2, name: 'Investment_Portfolio_Q4.xlsx', type: 'XLS', category: 'Investments', date: 'Jan 15, 2026', size: '1.1 MB' },
-        { id: 3, name: 'Amex_Transaction_History.csv', type: 'CSV', category: 'Credit Cards', date: 'Dec 02, 2025', size: '450 KB' },
-        { id: 4, name: '1099_DIV_2024.pdf', type: 'PDF', category: 'Tax Forms', date: 'Jan 20, 2026', size: '890 KB' },
-        { id: 5, name: 'Mortgage_Agreement_Signed.pdf', type: 'PDF', category: 'Banking', date: 'Sep 10, 2025', size: '5.2 MB' },
-        { id: 6, name: 'Stock_Analysis_Report.pdf', type: 'PDF', category: 'Investments', date: 'Jan 10, 2026', size: '3.5 MB' },
-    ];
-
+    const [files, setFiles] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
+    const fileInputRef = useRef(null);
+
+    useEffect(() => {
+        fetchFiles();
+    }, []);
+
+    const fetchFiles = async () => {
+        try {
+            console.log("Fetching files...");
+            const response = await api.get('http://localhost:9090/api/documents');
+            const data = response.data.map(doc => ({
+                id: doc.id,
+                name: doc.fileName,
+                type: doc.fileType ? doc.fileType.split('/')[1].toUpperCase() : 'FILE',
+                category: 'General', // Backend doesn't fully support categories yet, default to General
+                date: new Date(doc.uploadedAt).toLocaleDateString(),
+                size: (doc.fileSize / 1024 / 1024).toFixed(2) + ' MB',
+                firebaseUrl: doc.firebaseUrl
+            }));
+            setFiles(data);
+        } catch (error) {
+            console.error("Error fetching files:", error);
+        }
+    };
+
+    const handleFileUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            await api.post('http://localhost:9090/api/documents/upload', formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                },
+            });
+            fetchFiles(); // Refresh list
+        } catch (error) {
+            console.error("Error uploading file:", error);
+            alert("Failed to upload file");
+        }
+    };
+
+    const handleDownload = async (file) => {
+        if (file.firebaseUrl) {
+            window.open(file.firebaseUrl, '_blank');
+        } else {
+            // Fallback to backend proxy if needed
+            try {
+                const response = await api.get(`/documents/download/${file.id}`, { responseType: 'blob' });
+                const url = window.URL.createObjectURL(new Blob([response.data]));
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', file.name);
+                document.body.appendChild(link);
+                link.click();
+            } catch (error) {
+                console.error("Error downloading file:", error);
+            }
+        }
+    };
+
+    const handleGenerateStatement = async () => {
+        try {
+            const response = await api.get('http://localhost:9090/api/documents/statement/pdf', { responseType: 'blob' });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'Monthly_Statement.pdf');
+            document.body.appendChild(link);
+            link.click();
+        } catch (error) {
+            console.error("Error generating statement:", error);
+            alert("Failed to generate statement");
+        }
+    };
+
+    const stats = [
+        { label: 'Total Documents', value: files.length.toString(), icon: FileText, color: 'brand' },
+        { label: 'Storage Used', value: files.reduce((acc, f) => acc + parseFloat(f.size), 0).toFixed(1) + ' MB', icon: Folder, color: 'purple' },
+        // Placeholder for Last Update
+        { label: 'Last Update', value: 'Just now', icon: FileIcon, color: 'blue' },
+    ];
+
+    const categories = [
+        { name: 'General', count: files.length, date: new Date().toLocaleDateString(), color: 'blue' },
+    ];
 
     // Filter Logic
-    const filteredFiles = initialFiles.filter(file => {
+    const filteredFiles = files.filter(file => {
         const matchesSearch = file.name.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesCategory = selectedCategory === 'All' || file.category === selectedCategory;
         return matchesSearch && matchesCategory;
     });
 
     const getFileIcon = (type) => {
-        switch (type) {
-            case 'XLS': return <FileSpreadsheet className="text-green-600" size={20} />;
-            case 'CSV': return <FileSpreadsheet className="text-green-600" size={20} />;
-            case 'PDF': return <FileText className="text-red-500" size={20} />;
-            default: return <FileIcon className="text-slate-400" size={20} />;
-        }
+        if (type.includes('XLS') || type.includes('SHEET')) return <FileSpreadsheet className="text-green-600" size={20} />;
+        if (type.includes('CSV')) return <FileSpreadsheet className="text-green-600" size={20} />;
+        if (type.includes('PDF')) return <FileText className="text-red-500" size={20} />;
+        return <FileIcon className="text-slate-400" size={20} />;
     };
 
     const getCategoryBadgeColor = (category) => {
         switch (category) {
-            case 'Banking': return 'bg-blue-100 text-blue-700';
-            case 'Investments': return 'bg-purple-100 text-purple-700';
-            case 'Credit Cards': return 'bg-emerald-100 text-emerald-700';
-            case 'Tax Forms': return 'bg-amber-100 text-amber-700';
+            case 'General': return 'bg-blue-100 text-blue-700';
             default: return 'bg-slate-100 text-slate-700';
         }
     };
@@ -78,14 +139,24 @@ const Files = () => {
                         <p className="text-slate-500 mt-1">Manage, organize, and track your financial documents.</p>
                     </div>
                     <div className="flex gap-3">
-                        <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors shadow-sm font-medium">
+                        <button
+                            onClick={handleGenerateStatement}
+                            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors shadow-sm font-medium">
                             <Download size={18} />
-                            <span className="hidden sm:inline">Export Data Archive</span>
+                            <span className="hidden sm:inline">Get Monthly Statement</span>
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2 bg-brand-600 text-white rounded-xl hover:bg-brand-700 transition-colors shadow-lg shadow-brand-500/20 font-medium">
+                        <button
+                            onClick={() => fileInputRef.current.click()}
+                            className="flex items-center gap-2 px-4 py-2 bg-brand-600 text-white rounded-xl hover:bg-brand-700 transition-colors shadow-lg shadow-brand-500/20 font-medium">
                             <Plus size={18} />
                             <span className="hidden sm:inline">Upload New Document</span>
                         </button>
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            className="hidden"
+                            onChange={handleFileUpload}
+                        />
                     </div>
                 </div>
 
@@ -104,25 +175,6 @@ const Files = () => {
                     ))}
                 </div>
 
-                {/* Category Grid (Quick Access) */}
-                <div>
-                    <h2 className="text-lg font-bold text-slate-900 mb-4">Quick Access</h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {categories.map((cat, idx) => (
-                            <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all cursor-pointer group">
-                                <div className="flex justify-between items-start mb-3">
-                                    <div className={`p-3 rounded-xl bg-${cat.color}-50 text-${cat.color}-600 group-hover:bg-${cat.color}-600 group-hover:text-white transition-colors`}>
-                                        <Folder size={20} />
-                                    </div>
-                                    <span className="text-xs font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded-lg">{cat.count} items</span>
-                                </div>
-                                <h3 className="font-bold text-slate-900">{cat.name}</h3>
-                                <p className="text-xs text-slate-400 mt-1">Updated {cat.date}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
                 {/* Detailed Files Table Section */}
                 <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                     {/* Toolbar */}
@@ -138,17 +190,6 @@ const Files = () => {
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 />
-                            </div>
-                            <div className="relative">
-                                <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
-                                <select
-                                    className="pl-10 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500 transition-all appearance-none cursor-pointer text-slate-700 font-medium"
-                                    value={selectedCategory}
-                                    onChange={(e) => setSelectedCategory(e.target.value)}
-                                >
-                                    <option value="All">All Categories</option>
-                                    {categories.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                                </select>
                             </div>
                         </div>
                     </div>
@@ -193,14 +234,10 @@ const Files = () => {
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <button className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-all" title="Preview">
-                                                        <Eye size={18} />
-                                                    </button>
-                                                    <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all" title="Download">
+                                                    <button
+                                                        onClick={() => handleDownload(file)}
+                                                        className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-all" title="Download">
                                                         <Download size={18} />
-                                                    </button>
-                                                    <button className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all" title="Delete">
-                                                        <Trash2 size={18} />
                                                     </button>
                                                 </div>
                                             </td>

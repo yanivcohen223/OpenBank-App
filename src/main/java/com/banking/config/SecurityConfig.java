@@ -50,6 +50,7 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/payees/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/payees/**").authenticated()
+                        .requestMatchers("/api/documents/**").permitAll() // Explicit permission (Debug)
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
