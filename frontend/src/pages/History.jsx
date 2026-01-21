@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 
 import api from '../api/api';
+import { useTheme } from '../context/ThemeContext';
 
 const History = () => {
     const [transactions, setTransactions] = useState([]);
@@ -49,6 +50,10 @@ const History = () => {
         });
     };
 
+    const { isDark } = useTheme();
+
+    // ... (existing state and effects)
+
     // Filter Logic
     const filteredTransactions = transactions.filter(tx => {
         // 1. Search (Account or Category)
@@ -83,54 +88,54 @@ const History = () => {
 
     if (loading) {
         return (
-            <div className="flex-1 min-h-screen flex items-center justify-center bg-slate-50">
-                <div className="w-16 h-16 border-4 border-slate-200 border-t-brand-600 rounded-full animate-spin"></div>
+            <div className={`flex-1 min-h-screen flex items-center justify-center ${isDark ? 'bg-slate-900' : 'bg-slate-50'}`}>
+                <div className="w-16 h-16 border-4 border-t-brand-600 rounded-full animate-spin border-slate-200/20"></div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 p-8 animate-fade-in">
+        <div className={`min-h-screen p-8 animate-fade-in ${isDark ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900'}`}>
             <div className="max-w-7xl mx-auto space-y-8">
 
                 {/* Header */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Transaction History</h1>
-                        <p className="text-slate-500 mt-1">View and manage your financial records.</p>
+                        <h1 className={`text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>Transaction History</h1>
+                        <p className={`mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>View and manage your financial records.</p>
                     </div>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-bold hover:bg-slate-50 transition-colors shadow-sm">
+                    <button className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-colors shadow-sm ${isDark ? 'bg-slate-800 border border-slate-700 text-white hover:bg-slate-700' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                         <Download size={18} />
                         Export CSV
                     </button>
                 </div>
 
                 {/* Filters Bar */}
-                <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col xl:flex-row gap-4 items-center justify-between">
+                <div className={`p-4 rounded-2xl shadow-sm border flex flex-col xl:flex-row gap-4 items-center justify-between ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
                     <div className="relative w-full xl:w-96">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+                        <Search className={`absolute left-3 top-1/2 -translate-y-1/2 ${isDark ? 'text-slate-500' : 'text-slate-400'}`} size={20} />
                         <input
                             type="text"
                             placeholder="Search by account or category..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2 bg-slate-50 border-none rounded-xl text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-brand-500"
+                            className={`w-full pl-10 pr-4 py-2 border-none rounded-xl placeholder-slate-400 focus:ring-2 focus:ring-brand-500 ${isDark ? 'bg-slate-700 text-white' : 'bg-slate-50 text-slate-900'}`}
                         />
                     </div>
 
                     <div className="flex items-center gap-3 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0 custom-scrollbar">
-                        <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-xl text-slate-600 whitespace-nowrap">
+                        <div className={`flex items-center gap-2 px-3 py-2 rounded-xl whitespace-nowrap ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-50 text-slate-600'}`}>
                             <Filter size={18} />
                             <span className="font-bold text-sm">Filters:</span>
                         </div>
 
                         {/* Date Range Filter */}
                         <div className="relative">
-                            <Calendar size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 pointer-events-none" />
+                            <Calendar size={18} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${isDark ? 'text-slate-400' : 'text-slate-600'}`} />
                             <select
                                 value={dateRange}
                                 onChange={(e) => setDateRange(e.target.value)}
-                                className="pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer appearance-none min-w-[140px]"
+                                className={`pl-10 pr-4 py-2 border rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer appearance-none min-w-[140px] ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-slate-200 text-slate-600'}`}
                             >
                                 <option value="7">Last 7 Days</option>
                                 <option value="30">Last 30 Days</option>
@@ -144,7 +149,7 @@ const History = () => {
                         <select
                             value={selectedCard}
                             onChange={(e) => setSelectedCard(e.target.value)}
-                            className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer max-w-[150px] truncate"
+                            className={`px-4 py-2 border rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer max-w-[150px] truncate ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-slate-200 text-slate-600'}`}
                         >
                             <option value="All">All Cards</option>
                             {cards.map(card => (
@@ -158,7 +163,7 @@ const History = () => {
                         <select
                             value={filterCategory}
                             onChange={(e) => setFilterCategory(e.target.value)}
-                            className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+                            className={`px-4 py-2 border rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-slate-200 text-slate-600'}`}
                         >
                             {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                         </select>
@@ -166,7 +171,7 @@ const History = () => {
                         <select
                             value={filterType}
                             onChange={(e) => setFilterType(e.target.value)}
-                            className="px-4 py-2 bg-white border border-slate-200 rounded-xl text-slate-600 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+                            className={`px-4 py-2 border rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-slate-200 text-slate-600'}`}
                         >
                             <option value="All">All Types</option>
                             <option value="Income">Income</option>
@@ -176,50 +181,51 @@ const History = () => {
                 </div>
 
                 {/* Transactions Table */}
-                <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div className={`rounded-2xl shadow-sm border overflow-hidden ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
-                            <thead className="bg-slate-50 border-b border-slate-200">
+                            <thead className={`border-b ${isDark ? 'bg-slate-700/50 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
                                 <tr>
-                                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Transaction</th>
-                                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Category</th>
-                                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Date & Time</th>
-                                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-right">Amount</th>
-                                    <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-center">Status</th>
+                                    <th className={`px-6 py-4 text-xs font-bold uppercase tracking-widest ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Transaction</th>
+                                    <th className={`px-6 py-4 text-xs font-bold uppercase tracking-widest ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Category</th>
+                                    <th className={`px-6 py-4 text-xs font-bold uppercase tracking-widest ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Date & Time</th>
+                                    <th className={`px-6 py-4 text-xs font-bold uppercase tracking-widest text-right ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Amount</th>
+                                    <th className={`px-6 py-4 text-xs font-bold uppercase tracking-widest text-center ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Status</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className={`divide-y ${isDark ? 'divide-slate-700' : 'divide-slate-100'}`}>
                                 {filteredTransactions.length > 0 ? (
                                     filteredTransactions.map((tx) => (
-                                        <tr key={tx.id} className="hover:bg-slate-50 transition-colors group">
+                                        <tr key={tx.id} className={`transition-colors group ${isDark ? 'hover:bg-slate-700/50' : 'hover:bg-slate-50'}`}>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tx.type === 'DEPOSIT' ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-600'
+                                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tx.type === 'DEPOSIT'
+                                                        ? (isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-100 text-emerald-600')
+                                                        : (isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600')
                                                         }`}>
                                                         {tx.type === 'DEPOSIT' ? <ArrowDownLeft size={20} /> : <ArrowUpRight size={20} />}
                                                     </div>
                                                     <div>
-                                                        <p className="font-bold text-slate-900 text-sm">
+                                                        <p className={`font-bold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
                                                             {tx.type === 'DEPOSIT' ? 'Deposit from ' + tx.senderAccountNumber : 'Transfer to ' + tx.receiverAccountNumber}
                                                         </p>
-                                                        <p className="text-xs text-slate-500">{tx.type}</p>
+                                                        <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{tx.type}</p>
                                                     </div>
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">
-                                                <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${isDark ? 'bg-slate-700 text-slate-300 border-slate-600' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                                                     {tx.category || 'Uncategorized'}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 text-sm text-slate-600">
+                                            <td className={`px-6 py-4 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                                                 {formatDate(tx.timestamp)}
                                             </td>
-                                            <td className={`px-6 py-4 text-right font-bold text-sm ${tx.type === 'DEPOSIT' ? 'text-emerald-600' : 'text-slate-900'
-                                                }`}>
+                                            <td className={`px-6 py-4 text-right font-bold text-sm ${tx.type === 'DEPOSIT' ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-white' : 'text-slate-900')}`}>
                                                 {tx.type === 'DEPOSIT' ? '+' : '-'}{formatCurrency(tx.amount)}
                                             </td>
                                             <td className="px-6 py-4 text-center">
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
+                                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-100 text-emerald-700'}`}>
                                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                     Completed
                                                 </span>
@@ -228,7 +234,7 @@ const History = () => {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="5" className="px-6 py-12 text-center text-slate-400">
+                                        <td colSpan="5" className={`px-6 py-12 text-center ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                                             No transactions found matching your filters.
                                         </td>
                                     </tr>
@@ -238,16 +244,16 @@ const History = () => {
                     </div>
 
                     {/* Pagination (Visual Only for now) */}
-                    <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between">
-                        <p className="text-sm text-slate-500">Showing <span className="font-bold text-slate-900">{filteredTransactions.length}</span> results</p>
+                    <div className={`px-6 py-4 border-t flex items-center justify-between ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+                        <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Showing <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{filteredTransactions.length}</span> results</p>
                         <div className="flex gap-2">
-                            <button className="p-2 border border-slate-200 rounded-lg text-slate-400 hover:bg-slate-50 disabled:opacity-50" disabled>
+                            <button className={`p-2 border rounded-lg disabled:opacity-50 ${isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-700' : 'border-slate-200 text-slate-400 hover:bg-slate-50'}`} disabled>
                                 <ChevronLeft size={20} />
                             </button>
-                            <button className="p-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 font-bold">
+                            <button className={`p-2 border rounded-lg font-bold ${isDark ? 'border-brand-500 bg-brand-500/20 text-brand-400' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                                 1
                             </button>
-                            <button className="p-2 border border-slate-200 rounded-lg text-slate-400 hover:bg-slate-50">
+                            <button className={`p-2 border rounded-lg ${isDark ? 'border-slate-700 text-slate-400 hover:bg-slate-700' : 'border-slate-200 text-slate-400 hover:bg-slate-50'}`}>
                                 <ChevronRight size={20} />
                             </button>
                         </div>

@@ -56,14 +56,14 @@ public class DocumentController {
     public ResponseEntity<DocumentMetadata> uploadFile(@RequestParam("file") MultipartFile file) {
         try {
             User user = getAuthenticatedUser();
-            String firebaseUrl = fileStorageService.uploadFile(file, user.getId().toString());
+            String fileUrl = fileStorageService.uploadFile(file, user.getId().toString());
 
             DocumentMetadata metadata = DocumentMetadata.builder()
                     .userId(user.getId().toString())
                     .fileName(file.getOriginalFilename())
                     .fileType(file.getContentType())
                     .fileSize(file.getSize())
-                    .firebaseUrl(firebaseUrl)
+                    .fileUrl(fileUrl)
                     .uploadedAt(LocalDateTime.now())
                     .build();
 
@@ -86,13 +86,13 @@ public class DocumentController {
         // Ideally we check if user owns this document
         // For this task, assuming fileStorageService can fetch by filename or we
         // redirect
-        // If we stored the "firebaseUrl" we can just redirect.
+        // If we stored the "fileUrl" we can just redirect.
         // But requirement said: "Implement a GET endpoint that retrieves the file
         // URL... and redirects or streams"
 
         DocumentMetadata doc = documentMetadataRepository.findById(id).orElseThrow();
-        // Redirect to Firebase URL
-        return ResponseEntity.status(302).header("Location", doc.getFirebaseUrl()).build();
+        // Redirect to Cloudinary URL
+        return ResponseEntity.status(302).header("Location", doc.getFileUrl()).build();
     }
 
     @GetMapping("/statement/pdf")
@@ -113,10 +113,10 @@ public class DocumentController {
 
         byte[] pdfBytes = pdfGenerationService.generateMonthlyStatement(user, transactions);
 
-        // Upload to Firebase
+        // Upload to Cloudinary
         String filename = "Statement_"
                 + LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".pdf";
-        String firebaseUrl = fileStorageService.uploadBytes(pdfBytes, filename, "application/pdf");
+        String fileUrl = fileStorageService.uploadBytes(pdfBytes, filename, "application/pdf");
 
         // Save Metadata
         DocumentMetadata metadata = DocumentMetadata.builder()
@@ -124,7 +124,7 @@ public class DocumentController {
                 .fileName(filename)
                 .fileType("application/pdf")
                 .fileSize(pdfBytes.length)
-                .firebaseUrl(firebaseUrl)
+                .fileUrl(fileUrl)
                 .uploadedAt(LocalDateTime.now())
                 .build();
         documentMetadataRepository.save(metadata);

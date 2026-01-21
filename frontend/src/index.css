@@ -5,8 +5,40 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Light Mode Variables (Default) */
+    --bg-primary: #FDFDFD;
+    --bg-secondary: #FFFFFF;
+    --text-main: #1E293B;
+    --input-bg: #FFFFFF;
+    --input-border: #E2E8F0;
+  }
+
+  /* Robust Dark Mode Override */
+  :root.dark {
+    /* Dark Mode Variables */
+    /* Premium Dark Mode Variables */
+    --bg-primary: #020617;
+    /* Slate 950 - Rich Dark */
+    --bg-secondary: #0f172a;
+    /* Slate 900 - Card BG */
+    /* Slightly lighter for cards */
+    --text-main: #f8fafc;
+    /* Off-white */
+    --input-bg: #1e293b;
+    /* Slate 800 */
+    /* Lighter gray for inputs */
+    --input-border: #334155;
+    color-scheme: dark;
+    /* Helps browser UI (scrollbars, inputs) adapt */
+  }
+
+  html {
+    transition: background-color 0.3s ease;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-800 font-sans antialiased;
+    @apply bg-[var(--bg-primary)] text-[var(--text-main)] font-sans antialiased transition-colors duration-300;
   }
 
   h1,
@@ -15,7 +47,7 @@
   h4,
   h5,
   h6 {
-    @apply text-slate-900 font-semibold tracking-tight;
+    @apply text-slate-900 font-semibold tracking-tight dark:text-white;
   }
 }
 

@@ -15,23 +15,24 @@ import java.util.UUID;
 public class FileStorageService {
 
     @Value("${CLOUDINARY_URL:#{null}}")
-    private String cloudinaryUrl;
+    private String cloudinaryConnectionString;
 
     private Cloudinary cloudinary;
 
     @PostConstruct
     public void init() {
-        // Fallback or double-check with System properties if injection failed
-        if (cloudinaryUrl == null || cloudinaryUrl.isEmpty()) {
-            cloudinaryUrl = System.getProperty("CLOUDINARY_URL");
+        if (this.cloudinaryConnectionString == null || this.cloudinaryConnectionString.isEmpty()) {
+            // Fallback check
+            this.cloudinaryConnectionString = System.getProperty("CLOUDINARY_URL");
         }
 
-        if (cloudinaryUrl == null || cloudinaryUrl.isEmpty()) {
-            throw new RuntimeException(
-                    "CLOUDINARY_URL is missing! Please check your .env file or Environment Variables.");
+        if (this.cloudinaryConnectionString == null || this.cloudinaryConnectionString.isEmpty()) {
+            System.err.println("!!! WARNING: CLOUDINARY_URL IS STILL NULL !!!");
+            // Do not throw exception, allow startup to continue for debugging
+            return;
         }
-        cloudinary = new Cloudinary(cloudinaryUrl);
-        System.out.println("Cloudinary Service Initialized");
+        cloudinary = new Cloudinary(this.cloudinaryConnectionString);
+        System.out.println("Cloudinary Service Ready");
     }
 
     public String uploadFile(MultipartFile file, String userId) {

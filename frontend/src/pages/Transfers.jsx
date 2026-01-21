@@ -7,18 +7,18 @@ import {
     Lock, Smartphone, AlertCircle, X, ChevronLeft,
     Globe, Landmark, History, Plus, ArrowUpRight, ArrowDownLeft
 } from 'lucide-react';
-
+import { useTheme } from '../context/ThemeContext';
 import api from '../api/api';
 
 // --- HELPER COMPONENTS ---
 
-
 const ActionGrid = ({ formData, setFormData, setStep, resetForm }) => {
+    const { isDark } = useTheme();
     const actions = [
-        { id: 'INTERNAL', label: 'Internal Transfer', icon: User, color: 'bg-emerald-100 text-emerald-600', desc: 'Between your accounts' },
-        { id: 'INTERNATIONAL', label: 'International', icon: Globe, color: 'bg-purple-100 text-purple-600', desc: 'SWIFT / IBAN' },
-        { id: 'EXTERNAL', label: 'Bank Transfer', icon: Landmark, color: 'bg-blue-100 text-blue-600', desc: 'To local banks' },
-        { id: 'P2P', label: 'P2P Transfer', icon: Smartphone, color: 'bg-orange-100 text-orange-600', desc: 'To phone or email' }
+        { id: 'INTERNAL', label: 'Internal Transfer', icon: User, color: 'bg-emerald-100 text-emerald-600', darkColor: 'bg-emerald-500/10 text-emerald-400', desc: 'Between your accounts' },
+        { id: 'INTERNATIONAL', label: 'International', icon: Globe, color: 'bg-purple-100 text-purple-600', darkColor: 'bg-purple-500/10 text-purple-400', desc: 'SWIFT / IBAN' },
+        { id: 'EXTERNAL', label: 'Bank Transfer', icon: Landmark, color: 'bg-blue-100 text-blue-600', darkColor: 'bg-blue-500/10 text-blue-400', desc: 'To local banks' },
+        { id: 'P2P', label: 'P2P Transfer', icon: Smartphone, color: 'bg-orange-100 text-orange-600', darkColor: 'bg-orange-500/10 text-orange-400', desc: 'To phone or email' }
     ];
 
     const handleSelect = (type) => {
@@ -33,13 +33,13 @@ const ActionGrid = ({ formData, setFormData, setStep, resetForm }) => {
                 <button
                     key={action.id}
                     onClick={() => handleSelect(action.id)}
-                    className="flex flex-col items-center justify-center p-6 bg-white border border-slate-200 rounded-2xl hover:border-slate-300 hover:shadow-md transition-all text-center group h-full"
+                    className={`flex flex-col items-center justify-center p-6 rounded-2xl border hover:shadow-md transition-all text-center group h-full ${isDark ? 'bg-slate-800 border-slate-700 hover:bg-slate-700' : 'bg-white border-slate-200 hover:border-slate-300'}`}
                 >
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 ${action.color} group-hover:scale-110 transition-transform`}>
+                    <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform ${isDark ? action.darkColor : action.color}`}>
                         <action.icon size={24} />
                     </div>
-                    <h3 className="font-bold text-slate-900">{action.label}</h3>
-                    <p className="text-xs text-slate-500 mt-1">{action.desc}</p>
+                    <h3 className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{action.label}</h3>
+                    <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{action.desc}</p>
                 </button>
             ))}
         </div>
@@ -47,6 +47,7 @@ const ActionGrid = ({ formData, setFormData, setStep, resetForm }) => {
 };
 
 const SmartPayees = ({ frequentPayees, setFormData, setStep, resetForm, onAddClick }) => {
+    const { isDark } = useTheme();
     const handleSelect = (payee) => {
         resetForm();
         setFormData(prev => ({
@@ -62,10 +63,10 @@ const SmartPayees = ({ frequentPayees, setFormData, setStep, resetForm, onAddCli
     };
 
     return (
-        <div className="bg-white p-4 rounded-[2rem] shadow-sm border border-slate-100 h-full flex flex-col justify-center ">
+        <div className={`p-4 rounded-[2rem] shadow-sm border h-full flex flex-col justify-center ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
             <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                    <History size={18} className="text-slate-400" /> Frequent Payees
+                <h3 className={`font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    <History size={18} className={isDark ? 'text-slate-400' : 'text-slate-400'} /> Frequent Payees
                 </h3>
             </div>
             <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
@@ -73,10 +74,10 @@ const SmartPayees = ({ frequentPayees, setFormData, setStep, resetForm, onAddCli
                     onClick={onAddClick}
                     className="flex flex-col items-center min-w-[80px] group"
                 >
-                    <div className="w-14 h-14 rounded-full bg-slate-100 border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-400 group-hover:border-emerald-500 group-hover:text-emerald-500 transition-all">
+                    <div className={`w-14 h-14 rounded-full border-2 border-dashed flex items-center justify-center transition-all ${isDark ? 'bg-slate-900 border-slate-600 text-slate-500 group-hover:border-emerald-500 group-hover:text-emerald-400' : 'bg-slate-100 border-slate-300 text-slate-400 group-hover:border-emerald-500 group-hover:text-emerald-500'}`}>
                         <Plus size={24} />
                     </div>
-                    <span className="text-xs font-bold text-slate-600 mt-2 group-hover:text-emerald-600">New</span>
+                    <span className={`text-xs font-bold mt-2 group-hover:text-emerald-500 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>New</span>
                 </button>
                 {frequentPayees.map(payee => (
                     <button
@@ -84,10 +85,10 @@ const SmartPayees = ({ frequentPayees, setFormData, setStep, resetForm, onAddCli
                         onClick={() => handleSelect(payee)}
                         className="flex flex-col items-center min-w-[80px] group"
                     >
-                        <div className="w-14 h-14 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-600 font-bold text-lg group-hover:bg-emerald-50 group-hover:text-emerald-600 group-hover:border-emerald-200 transition-all">
+                        <div className={`w-14 h-14 rounded-full border flex items-center justify-center font-bold text-lg transition-all ${isDark ? 'bg-slate-700 border-slate-600 text-slate-300 group-hover:bg-emerald-500/20 group-hover:text-emerald-400 group-hover:border-emerald-500/50' : 'bg-slate-50 border-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-emerald-600 group-hover:border-emerald-200'}`}>
                             {payee.name.charAt(0)}
                         </div>
-                        <span className="text-xs font-medium text-slate-600 mt-2 truncate max-w-[80px]">{payee.name}</span>
+                        <span className={`text-xs font-medium mt-2 truncate max-w-[80px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{payee.name}</span>
                     </button>
                 ))}
             </div>
@@ -96,6 +97,7 @@ const SmartPayees = ({ frequentPayees, setFormData, setStep, resetForm, onAddCli
 };
 
 const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
+    const { isDark } = useTheme();
     const [form, setForm] = useState({ name: '', bankNumber: '', branchNumber: '', accountNumber: '' });
 
     if (!isOpen) return null;
@@ -108,60 +110,60 @@ const AddPayeeModal = ({ isOpen, onClose, onSave }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-            <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
-                <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+            <div className={`rounded-2xl w-full max-w-md p-6 shadow-2xl relative ${isDark ? 'bg-slate-800 text-white' : 'bg-white text-slate-900'}`}>
+                <button onClick={onClose} className={`absolute top-4 right-4 ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-600'}`}>
                     <X size={20} />
                 </button>
-                <h3 className="text-xl font-bold text-slate-900 mb-6">Add New Contact</h3>
+                <h3 className="text-xl font-bold mb-6">Add New Contact</h3>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Full Name</label>
+                        <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Full Name</label>
                         <input
                             required
                             type="text"
                             placeholder="e.g. John Doe"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                            className={`w-full p-3 border rounded-xl outline-none focus:border-emerald-500 font-medium ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200'}`}
                             value={form.name}
                             onChange={e => setForm({ ...form, name: e.target.value })}
                         />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Bank No.</label>
+                            <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Bank No.</label>
                             <input
                                 required
                                 type="text"
                                 placeholder="e.g. 12"
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                                className={`w-full p-3 border rounded-xl outline-none focus:border-emerald-500 font-medium ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200'}`}
                                 value={form.bankNumber}
                                 onChange={e => setForm({ ...form, bankNumber: e.target.value })}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Branch No.</label>
+                            <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Branch No.</label>
                             <input
                                 required
                                 type="text"
                                 placeholder="e.g. 345"
-                                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                                className={`w-full p-3 border rounded-xl outline-none focus:border-emerald-500 font-medium ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200'}`}
                                 value={form.branchNumber}
                                 onChange={e => setForm({ ...form, branchNumber: e.target.value })}
                             />
                         </div>
                     </div>
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Number</label>
+                        <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Account Number</label>
                         <input
                             required
                             type="text"
                             placeholder="e.g. 987654321"
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-500 font-medium"
+                            className={`w-full p-3 border rounded-xl outline-none focus:border-emerald-500 font-medium ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200'}`}
                             value={form.accountNumber}
                             onChange={e => setForm({ ...form, accountNumber: e.target.value })}
                         />
                     </div>
-                    <button type="submit" className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 mt-2">
+                    <button type="submit" className={`w-full py-3 font-bold rounded-xl mt-2 hover:bg-emerald-700 ${isDark ? 'bg-emerald-600 text-white' : 'bg-emerald-600 text-white'}`}>
                         Save Contact
                     </button>
                 </form>
@@ -176,17 +178,22 @@ const WizardSteps = ({
     availableAccounts, otpChannel, setOtpChannel, otpCode, setOtpCode,
     handleRequestOtp, isRequestingOtp, user
 }) => {
+    const { isDark } = useTheme();
+
     const renderFormFields = () => {
+        const inputClasses = `w-full p-4 border rounded-xl font-medium outline-none focus:border-emerald-500 ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`;
+        const labelClasses = `block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`;
+
         switch (formData.type) {
             case 'INTERNAL':
                 return (
                     <>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">To Account</label>
+                            <label className={labelClasses}>To Account</label>
                             <select
                                 value={formData.recipient}
                                 onChange={e => setFormData({ ...formData, recipient: e.target.value })}
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 appearance-none"
+                                className={inputClasses}
                             >
                                 <option value="">Select Account</option>
                                 {availableAccounts?.filter(acc => acc.id !== activeAccount?.id).map(acc => (
@@ -197,7 +204,7 @@ const WizardSteps = ({
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <label className={labelClasses}>Amount</label>
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                                 <input
@@ -205,7 +212,7 @@ const WizardSteps = ({
                                     autoFocus
                                     value={formData.amount}
                                     onChange={e => setFormData({ ...formData, amount: e.target.value })}
-                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    className={`w-full p-4 pl-10 border rounded-xl text-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
                                     placeholder="0.00"
                                 />
                             </div>
@@ -222,56 +229,56 @@ const WizardSteps = ({
                 return (
                     <>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Holder Full Name</label>
+                            <label className={labelClasses}>Account Holder Full Name</label>
                             <input
                                 type="text"
                                 placeholder="e.g. John Doe"
                                 value={formData.recipient}
                                 onChange={e => setFormData({ ...formData, recipient: e.target.value })}
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                className={inputClasses}
                             />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Bank No.</label>
+                                <label className={labelClasses}>Bank No.</label>
                                 <input
                                     type="text"
                                     placeholder="e.g. 12"
                                     value={formData.bankNumber}
                                     onChange={e => setFormData({ ...formData, bankNumber: e.target.value })}
-                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                    className={inputClasses}
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Branch No.</label>
+                                <label className={labelClasses}>Branch No.</label>
                                 <input
                                     type="text"
                                     placeholder="e.g. 345"
                                     value={formData.branchNumber}
                                     onChange={e => setFormData({ ...formData, branchNumber: e.target.value })}
-                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                    className={inputClasses}
                                 />
                             </div>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Number</label>
+                            <label className={labelClasses}>Account Number</label>
                             <input
                                 type="text"
                                 placeholder="e.g. 987654321"
                                 value={formData.accountNumber}
                                 onChange={e => setFormData({ ...formData, accountNumber: e.target.value })}
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                className={inputClasses}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <label className={labelClasses}>Amount</label>
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                                 <input
                                     type="number"
                                     value={formData.amount}
                                     onChange={e => setFormData({ ...formData, amount: e.target.value })}
-                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    className={`w-full p-4 pl-10 border rounded-xl text-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
                                     placeholder="0.00"
                                 />
                             </div>
@@ -289,55 +296,55 @@ const WizardSteps = ({
                     <>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Holder Full Name</label>
+                                <label className={labelClasses}>Account Holder Full Name</label>
                                 <input
                                     type="text"
                                     placeholder="e.g. John Doe"
                                     value={formData.recipient}
                                     onChange={e => setFormData({ ...formData, recipient: e.target.value })}
-                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                    className={inputClasses}
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Country</label>
+                                <label className={labelClasses}>Country</label>
                                 <input
                                     type="text"
                                     placeholder="e.g. USA"
                                     value={formData.country}
                                     onChange={e => setFormData({ ...formData, country: e.target.value })}
-                                    className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                    className={inputClasses}
                                 />
                             </div>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">IBAN</label>
+                            <label className={labelClasses}>IBAN</label>
                             <input
                                 type="text"
                                 placeholder="e.g. GB29 0000..."
                                 value={formData.iban}
                                 onChange={e => setFormData({ ...formData, iban: e.target.value })}
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 font-mono"
+                                className={`${inputClasses} font-mono`}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">SWIFT / BIC</label>
+                            <label className={labelClasses}>SWIFT / BIC</label>
                             <input
                                 type="text"
                                 placeholder="e.g. CHASUS33"
                                 value={formData.swift}
                                 onChange={e => setFormData({ ...formData, swift: e.target.value })}
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500 font-mono"
+                                className={`${inputClasses} font-mono`}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <label className={labelClasses}>Amount</label>
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                                 <input
                                     type="number"
                                     value={formData.amount}
                                     onChange={e => setFormData({ ...formData, amount: e.target.value })}
-                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    className={`w-full p-4 pl-10 border rounded-xl text-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
                                     placeholder="0.00"
                                 />
                             </div>
@@ -354,24 +361,24 @@ const WizardSteps = ({
                 return (
                     <>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Email or Phone Number</label>
+                            <label className={labelClasses}>Email or Phone Number</label>
                             <input
                                 type="text"
                                 placeholder="Enter phone or email"
                                 value={formData.recipient}
                                 onChange={e => setFormData({ ...formData, recipient: e.target.value })}
-                                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                                className={inputClasses}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Amount</label>
+                            <label className={labelClasses}>Amount</label>
                             <div className="relative">
                                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                                 <input
                                     type="number"
                                     value={formData.amount}
                                     onChange={e => setFormData({ ...formData, amount: e.target.value })}
-                                    className="w-full p-4 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                                    className={`w-full p-4 pl-10 border rounded-xl text-xl font-bold focus:ring-2 focus:ring-emerald-500 outline-none ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
                                     placeholder="0.00"
                                 />
                             </div>
@@ -409,21 +416,21 @@ const WizardSteps = ({
             return false;
         };
         return (
-            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up">
-                <h2 className="text-xl font-bold text-slate-900 mb-6">Transfer Details</h2>
+            <div className={`p-8 rounded-[2rem] shadow-sm border animate-fade-in-up ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                <h2 className={`text-xl font-bold mb-6 ${isDark ? 'text-white' : 'text-slate-900'}`}>Transfer Details</h2>
 
                 <div className="space-y-6">
                     {renderFormFields()}
 
                     {/* Common Note Field */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Note / Reason</label>
+                        <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Note / Reason</label>
                         <input
                             type="text"
                             placeholder="e.g. Monthly Rent"
                             value={formData.note}
                             onChange={e => setFormData({ ...formData, note: e.target.value })}
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none focus:border-emerald-500"
+                            className={`w-full p-4 border rounded-xl font-medium outline-none focus:border-emerald-500 ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}
                         />
                     </div>
 
@@ -431,7 +438,7 @@ const WizardSteps = ({
                         onClick={() => setStep(3)}
 
                         disabled={isFormIncomplete()}
-                        className="w-full py-4 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 disabled:bg-slate-300 mt-4 flex items-center justify-center gap-2">
+                        className={`w-full py-4 font-bold rounded-xl transition-all disabled:opacity-50 mt-4 flex items-center justify-center gap-2 ${isDark ? 'bg-emerald-600 text-white hover:bg-emerald-500 disabled:bg-slate-700' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 disabled:bg-slate-300'}`}>
                         Continue <ArrowRight size={18} />
                     </button>
                 </div>
@@ -442,35 +449,35 @@ const WizardSteps = ({
     // --- STEP 3: REVIEW ---
     if (step === 3) {
         return (
-            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up">
-                <h2 className="text-xl font-bold text-slate-900 mb-6">Review Transfer</h2>
+            <div className={`p-8 rounded-[2rem] shadow-sm border animate-fade-in-up ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                <h2 className={`text-xl font-bold mb-6 ${isDark ? 'text-white' : 'text-slate-900'}`}>Review Transfer</h2>
                 <div className="space-y-4 text-sm">
-                    <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">From</span>
-                        <span className="font-bold text-slate-900">{activeAccount?.name}</span>
+                    <div className={`flex justify-between py-2 border-b ${isDark ? 'border-slate-700' : 'border-slate-100'}`}>
+                        <span className={`${isDark ? 'text-slate-400' : 'text-slate-500'}`}>From</span>
+                        <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{activeAccount?.name}</span>
                     </div>
-                    <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">To</span>
-                        <span className="font-bold text-slate-900">{formData.recipient || formData.iban || formData.accountNumber}</span>
+                    <div className={`flex justify-between py-2 border-b ${isDark ? 'border-slate-700' : 'border-slate-100'}`}>
+                        <span className={`${isDark ? 'text-slate-400' : 'text-slate-500'}`}>To</span>
+                        <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{formData.recipient || formData.iban || formData.accountNumber}</span>
                     </div>
-                    <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">Amount</span>
-                        <span className="font-bold text-slate-900 text-lg">${formData.amount}</span>
+                    <div className={`flex justify-between py-2 border-b ${isDark ? 'border-slate-700' : 'border-slate-100'}`}>
+                        <span className={`${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Amount</span>
+                        <span className={`font-bold text-lg ${isDark ? 'text-white' : 'text-slate-900'}`}>${formData.amount}</span>
                     </div>
-                    <div className="flex justify-between py-2 border-b border-slate-100">
-                        <span className="text-slate-500">Type</span>
-                        <span className="font-bold text-slate-900">{formData.type}</span>
+                    <div className={`flex justify-between py-2 border-b ${isDark ? 'border-slate-700' : 'border-slate-100'}`}>
+                        <span className={`${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Type</span>
+                        <span className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{formData.type}</span>
                     </div>
                     {formData.note && (
-                        <div className="flex justify-between py-2 border-b border-slate-100">
-                            <span className="text-slate-500">Note</span>
-                            <span className="font-medium text-slate-700">{formData.note}</span>
+                        <div className={`flex justify-between py-2 border-b ${isDark ? 'border-slate-700' : 'border-slate-100'}`}>
+                            <span className={`${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Note</span>
+                            <span className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>{formData.note}</span>
                         </div>
                     )}
                 </div>
                 <button
                     onClick={() => setStep(4)}
-                    className="w-full py-4 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-500/20 transition-all mt-8 flex items-center justify-center gap-2"
+                    className={`w-full py-4 font-bold rounded-xl transition-all mt-8 flex items-center justify-center gap-2 ${isDark ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-500/20'}`}
                 >
                     Confirm & Pay <Shield size={18} />
                 </button>
@@ -483,31 +490,31 @@ const WizardSteps = ({
         // שלב א': בחירת ערוץ (מייל או טלפון)
         if (!otpChannel) {
             return (
-                <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 text-center animate-in fade-in duration-500">
-                    <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                <div className={`p-8 rounded-[2rem] shadow-sm border text-center animate-in fade-in duration-500 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 ${isDark ? 'bg-blue-500/10' : 'bg-blue-50'}`}>
                         <ShieldCheck size={32} className="text-blue-600" />
                     </div>
-                    <h2 className="text-xl font-bold text-slate-900 mb-2">Security Verification</h2>
-                    <p className="text-slate-500 text-sm mb-8">Choose how you'd like to receive your code</p>
+                    <h2 className={`text-xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Security Verification</h2>
+                    <p className={`text-sm mb-8 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Choose how you'd like to receive your code</p>
 
                     <div className="grid grid-cols-2 gap-4">
                         <button
                             onClick={() => handleRequestOtp('email')}
                             disabled={isRequestingOtp}
-                            className="p-6 border-2 border-slate-100 rounded-2xl hover:border-emerald-500 hover:bg-emerald-50 transition-all group"
+                            className={`p-6 border-2 rounded-2xl transition-all group ${isDark ? 'border-slate-700 hover:border-emerald-500 hover:bg-emerald-500/10' : 'border-slate-100 hover:border-emerald-500 hover:bg-emerald-50'}`}
                         >
                             <Mail className="mx-auto mb-3 text-slate-400 group-hover:text-emerald-600" size={28} />
-                            <span className="block font-bold text-slate-900">Email</span>
+                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Email</span>
                             <span className="text-[10px] text-slate-400 truncate block mt-1">{user?.email}</span>
                         </button>
 
                         <button
                             onClick={() => handleRequestOtp('sms')}
                             disabled={isRequestingOtp}
-                            className="p-6 border-2 border-slate-100 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition-all group"
+                            className={`p-6 border-2 rounded-2xl transition-all group ${isDark ? 'border-slate-700 hover:border-blue-500 hover:bg-blue-500/10' : 'border-slate-100 hover:border-blue-500 hover:bg-blue-50'}`}
                         >
                             <Smartphone className="mx-auto mb-3 text-slate-400 group-hover:text-blue-600" size={28} />
-                            <span className="block font-bold text-slate-900">SMS</span>
+                            <span className={`block font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>SMS</span>
                             <span className="text-[10px] text-slate-400 block mt-1">{user?.phoneNumber || 'Not linked'}</span>
                         </button>
                     </div>
@@ -518,9 +525,9 @@ const WizardSteps = ({
 
         // שלב ב': הזנת הקוד שהתקבל
         return (
-            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 text-center animate-in zoom-in-95 duration-300">
-                <h2 className="text-xl font-bold text-slate-900 mb-2">Enter Verification Code</h2>
-                <p className="text-slate-500 text-sm mb-8">We sent a 6-digit code to your {otpChannel}</p>
+            <div className={`p-8 rounded-[2rem] shadow-sm border text-center animate-in zoom-in-95 duration-300 ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                <h2 className={`text-xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Enter Verification Code</h2>
+                <p className={`text-sm mb-8 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>We sent a 6-digit code to your {otpChannel}</p>
 
                 <input
                     type="text"
@@ -528,13 +535,13 @@ const WizardSteps = ({
                     placeholder="000000"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
-                    className="w-full p-4 text-center text-4xl font-mono font-bold tracking-[0.5em] border-2 border-slate-200 rounded-xl focus:border-emerald-500 outline-none mb-6"
+                    className={`w-full p-4 text-center text-4xl font-mono font-bold tracking-[0.5em] border-2 rounded-xl focus:border-emerald-500 outline-none mb-6 ${isDark ? 'bg-slate-900 border-slate-600 text-white' : 'border-slate-200 text-slate-900'}`}
                 />
 
                 <button
                     onClick={handleTransfer}
                     disabled={otpCode.length < 6 || isLoading}
-                    className="w-full py-4 bg-slate-900 text-white font-bold rounded-xl hover:bg-emerald-600 transition-all shadow-lg flex items-center justify-center gap-2"
+                    className={`w-full py-4 font-bold rounded-xl hover:bg-emerald-600 transition-all shadow-lg flex items-center justify-center gap-2 ${isDark ? 'bg-white text-slate-900' : 'bg-slate-900 text-white'}`}
                 >
                     {isLoading ? 'Processing...' : 'Verify & Send Money'}
                 </button>
@@ -552,15 +559,15 @@ const WizardSteps = ({
     // --- STEP 5: SUCCESS ---
     if (step === 5) {
         return (
-            <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 animate-fade-in-up text-center">
-                <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <div className={`p-8 rounded-[2rem] shadow-sm border animate-fade-in-up text-center ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${isDark ? 'bg-emerald-500/10' : 'bg-emerald-100'}`}>
                     <CheckCircle size={40} className="text-emerald-600" />
                 </div>
-                <h2 className="text-2xl font-bold text-slate-900 mb-2">Transfer Successful!</h2>
-                <p className="text-slate-500 mb-8">Your money is on its way.</p>
+                <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Transfer Successful!</h2>
+                <p className={`mb-8 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Your money is on its way.</p>
                 <button
                     onClick={() => { setStep(1); setFormData({ amount: '', recipient: '', type: 'INTERNAL', note: '' }); }}
-                    className="w-full py-4 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors"
+                    className={`w-full py-4 font-bold rounded-xl transition-colors ${isDark ? 'bg-slate-700 text-white hover:bg-slate-600' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
                 >
                     Make Another Transfer
                 </button>
@@ -587,27 +594,31 @@ const InviteWidget = () => (
 );
 
 const RecentActivitySidebar = ({ recentTransactions }) => {
+    const { isDark } = useTheme();
     return (
-        <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100 h-full flex flex-col">
-            <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-2">
+        <div className={`rounded-[2rem] p-6 shadow-sm border h-full flex flex-col ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+            <h3 className={`font-bold mb-6 flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                 <History size={20} className="text-slate-400" /> Recent Activity
             </h3>
             <div className="space-y-4 flex-1 overflow-y-auto">
                 {recentTransactions.length === 0 ? (
-                    <div className="text-center py-10 text-slate-400 text-sm">No recent transactions</div>
+                    <div className={`text-center py-10 text-sm ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>No recent transactions</div>
                 ) : (
                     recentTransactions.slice(0, 5).map(tx => (
-                        <div key={tx.id} className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-colors">
+                        <div key={tx.id} className={`flex items-center justify-between p-3 rounded-xl transition-colors ${isDark ? 'hover:bg-slate-700' : 'hover:bg-slate-50'}`}>
                             <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tx.type === 'DEPOSIT' ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tx.type === 'DEPOSIT'
+                                    ? (isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-100 text-emerald-600')
+                                    : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-500')
+                                    }`}>
                                     {tx.type === 'DEPOSIT' ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
                                 </div>
                                 <div className="text-left">
-                                    <p className="font-bold text-slate-900 text-sm">{tx.category || 'Transfer'}</p>
-                                    <p className="text-xs text-slate-400">{new Date(tx.timestamp).toLocaleDateString()}</p>
+                                    <p className={`font-bold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>{tx.category || 'Transfer'}</p>
+                                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>{new Date(tx.timestamp).toLocaleDateString()}</p>
                                 </div>
                             </div>
-                            <span className={`font-bold text-sm ${tx.type === 'DEPOSIT' ? 'text-emerald-600' : 'text-slate-900'}`}>
+                            <span className={`font-bold text-sm ${tx.type === 'DEPOSIT' ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-white' : 'text-slate-900')}`}>
                                 {tx.type === 'DEPOSIT' ? '+' : '-'}${tx.amount}
                             </span>
                         </div>
@@ -621,6 +632,7 @@ const RecentActivitySidebar = ({ recentTransactions }) => {
 // --- MAIN COMPONENT ---
 
 const Transfers = () => {
+    const { isDark } = useTheme();
     const [otpChannel, setOtpChannel] = useState(''); // 'email' או 'sms'
     const [otpCode, setOtpCode] = useState(''); // הקוד שהמשתמש מקליד
     const [isRequestingOtp, setIsRequestingOtp] = useState(false);
@@ -682,8 +694,6 @@ const Transfers = () => {
         fetchAccountData();
         fetchHistory();
     }, []);
-
-    // ... (rest of useEffects) ...
 
     // Handle Pre-fill from Navigation State (e.g. Deposit to specific account)
     useEffect(() => {
@@ -765,18 +775,6 @@ const Transfers = () => {
             setRecentTransactions([]); // Graceful fallback
         }
     };
-    /*const fetchHistory = async () => {
-    try {
-        // אנחנו פונים לנתיב שהדאשבורד משתמש בו חלקית כדי להוציא נתונים
-        const res = await api.get('/api/user/dashboard'); 
-        if (res.data && res.data.recentTransactions) {
-            setRecentTransactions(res.data.recentTransactions);
-            processFrequentPayees(res.data.recentTransactions);
-        }
-    } catch (err) {
-        console.error("Failed to fetch history", err);
-    }
-}; */
 
     const processFrequentPayees = (txs) => {
         const payees = {};
@@ -872,8 +870,6 @@ const Transfers = () => {
         }
     };
 
-
-
     const handleTransfer = async () => {
         setIsLoading(true);
         setError('');
@@ -916,8 +912,6 @@ const Transfers = () => {
                 note: finalNote || 'Transfer',
                 otpCode: otpCode
             };
-
-            console.log("Sending Transfer Payload:", payload); // לוג לבדיקה ב-Console
 
             await api.post('/api/transactions/transfer', payload);
 
@@ -972,7 +966,7 @@ const Transfers = () => {
     const displayedPayees = [...manualPayees, ...frequentPayees.filter(fp => !manualPayees.find(mp => mp.accountNumber === fp.accountNumber))].slice(0, 10);
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6 md:p-8 animate-fade-in pb-24 lg:pb-8">
+        <div className={`min-h-screen p-6 md:p-8 animate-fade-in pb-24 lg:pb-8 ${isDark ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900'}`}>
             <AddPayeeModal
                 isOpen={isAddPayeeOpen}
                 onClose={() => setIsAddPayeeOpen(false)}
@@ -982,13 +976,13 @@ const Transfers = () => {
             <div className="max-w-7xl mx-auto space-y-8">
                 <header className="flex items-center gap-4">
                     {step > 1 && step < 5 && (
-                        <button onClick={() => setStep(step - 1)} className="p-2 hover:bg-slate-200 rounded-full text-slate-500 transition-colors">
+                        <button onClick={() => setStep(step - 1)} className={`p-2 rounded-full transition-colors ${isDark ? 'text-slate-400 hover:bg-slate-800' : 'text-slate-500 hover:bg-slate-200'}`}>
                             <ChevronLeft size={24} />
                         </button>
                     )}
                     <div>
-                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Transfers</h1>
-                        <p className="text-slate-500 mt-1">Send money securely and instantly.</p>
+                        <h1 className={`text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>Transfers</h1>
+                        <p className={`mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Send money securely and instantly.</p>
                     </div>
                 </header>
 
@@ -999,7 +993,7 @@ const Transfers = () => {
                             {step === 1 ? (
                                 <>
                                     <div className="h-[360px] flex flex-col">
-                                        <h2 className="text-xl font-bold text-slate-900 mb-4 px-1">Quick Actions</h2>
+                                        <h2 className={`text-xl font-bold mb-4 px-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>Quick Actions</h2>
                                         <div className="flex-1">
                                             <ActionGrid
                                                 formData={formData}

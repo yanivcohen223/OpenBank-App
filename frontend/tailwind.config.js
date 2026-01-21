@@ -7,38 +7,38 @@ export default {
 ],
 theme: {
 extend: {
-  fontFamily: {
-    sans: ['"Inter"', 'sans-serif'],
-  },
-  colors: {
-    // Modern Clean Light Theme
-    brand: {
-      50: '#f0f9ff',
-      100: '#e0f2fe',
-      500: '#0ea5e9', // Sky 500
-      600: '#0284c7', // Sky 600
-      700: '#0369a1', // Sky 700
-    },
-    slate: {
-      50: '#f8fafc', // Main BG
-      100: '#f1f5f9', // Secondary BG
-      200: '#e2e8f0', // Borders
-      600: '#475569', // Muted Text
-      800: '#1e293b', // Headings
-      900: '#0f172a', // Bold Headings
-    },
-    success: '#10b981', // Emerald 500
-    warn: '#f59e0b',    // Amber 500
-    danger: '#ef4444',  // Red 500
-  },
-  boxShadow: {
-    'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
-    'card': '0 0 0 1px rgba(0,0,0,0.03), 0 2px 8px rgba(0,0,0,0.04)',
-  },
-  backgroundImage: {
-    'gradient-brand': 'linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%)',
-    'subtle-mesh': "url('https://grainy-gradients.vercel.app/noise.svg')", // Subtle texture
-  }
+fontFamily: {
+sans: ['"Inter"', 'sans-serif'],
+},
+colors: {
+// Modern Clean Light Theme
+brand: {
+  50: '#f0f9ff',
+  100: '#e0f2fe',
+  500: '#0ea5e9', // Sky 500
+  600: '#0284c7', // Sky 600
+  700: '#0369a1', // Sky 700
+},
+slate: {
+  50: '#f8fafc', // Main BG
+  100: '#f1f5f9', // Secondary BG
+  200: '#e2e8f0', // Borders
+  600: '#475569', // Muted Text
+  800: '#1e293b', // Headings
+  900: '#0f172a', // Bold Headings
+},
+success: '#10b981', // Emerald 500
+warn: '#f59e0b',    // Amber 500
+danger: '#ef4444',  // Red 500
+},
+boxShadow: {
+'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+'card': '0 0 0 1px rgba(0,0,0,0.03), 0 2px 8px rgba(0,0,0,0.04)',
+},
+backgroundImage: {
+'gradient-brand': 'linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%)',
+'subtle-mesh': "url('https://grainy-gradients.vercel.app/noise.svg')", // Subtle texture
+}
 },
 },
 plugins: [],
@@ -51,6 +51,7 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

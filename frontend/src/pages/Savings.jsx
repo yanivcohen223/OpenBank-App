@@ -5,10 +5,11 @@ import {
     Target, Calculator, Calendar, X, Clock, AlertTriangle, Trash2
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-
+import { useTheme } from '../context/ThemeContext';
 import api from '../api/api';
 
 const Savings = () => {
+    const { isDark } = useTheme();
     const [toast, setToast] = useState(null);
     const [loading, setLoading] = useState(true);
     const [savingsAccounts, setSavingsAccounts] = useState([]);
@@ -303,34 +304,38 @@ const Savings = () => {
 
     const formatCurrency = (val) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val || 0);
 
-    if (loading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center"><div className="w-16 h-16 border-4 border-slate-200 border-t-emerald-600 rounded-full animate-spin"></div></div>;
+    if (loading) return (
+        <div className={`min-h-screen flex items-center justify-center ${isDark ? 'bg-slate-900' : 'bg-slate-50'}`}>
+            <div className="w-16 h-16 border-4 border-t-emerald-600 rounded-full animate-spin border-slate-200/20"></div>
+        </div>
+    );
 
     return (
-        <div className="min-h-screen bg-slate-50 p-6 md:p-8 animate-fade-in pb-24">
+        <div className={`min-h-screen p-6 md:p-8 animate-fade-in pb-24 ${isDark ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900'}`}>
             <div className="max-w-7xl mx-auto space-y-8 mb-12">
 
                 {/* Header & Tabs */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Savings</h1>
-                        <p className="text-slate-500 mt-1">Build your wealth securely.</p>
+                        <h1 className={`text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>Savings</h1>
+                        <p className={`mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Build your wealth securely.</p>
                     </div>
 
                     {savingsAccounts.length > 0 && (
-                        <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+                        <div className={`flex items-center p-1 rounded-xl border shadow-sm overflow-x-auto ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
                             {savingsAccounts.map(acc => (
                                 <button
                                     key={acc.id}
                                     onClick={() => setSelectedAccount(acc)}
                                     className={`px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-all ${selectedAccount?.id === acc.id
-                                        ? 'bg-emerald-100 text-emerald-700 shadow-sm'
-                                        : 'text-slate-500 hover:bg-slate-50'
+                                        ? (isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-100 text-emerald-700 shadow-sm')
+                                        : (isDark ? 'text-slate-400 hover:bg-slate-700' : 'text-slate-500 hover:bg-slate-50')
                                         }`}
                                 >
                                     {acc.name || `Savings ...${acc.accountNumber.slice(-4)}`}
                                 </button>
                             ))}
-                            <button onClick={handleOpenCreateModal} className="px-3 py-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg ml-1 transition-colors">
+                            <button onClick={handleOpenCreateModal} className={`px-3 py-2 rounded-lg ml-1 transition-colors ${isDark ? 'text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10' : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'}`}>
                                 <Plus size={18} />
                             </button>
                         </div>
@@ -340,67 +345,67 @@ const Savings = () => {
 
             {/* CREATE ACCOUNT MODAL */}
             {showCreateModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-                    <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
-                        <button onClick={() => setShowCreateModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                    <div className={`rounded-2xl w-full max-w-md p-6 shadow-2xl relative ${isDark ? 'bg-slate-800 text-white' : 'bg-white'}`}>
+                        <button onClick={() => setShowCreateModal(false)} className={`absolute top-4 right-4 ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-600'}`}>
                             <X size={20} />
                         </button>
 
-                        <h2 className="text-2xl font-bold text-slate-900 mb-1">Create Savings Account</h2>
-                        <p className="text-slate-500 text-sm mb-6">Set your goals and start saving.</p>
+                        <h2 className={`text-2xl font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>Create Savings Account</h2>
+                        <p className={`text-sm mb-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Set your goals and start saving.</p>
 
                         <form onSubmit={handleCreateSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Account Name</label>
+                                <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Account Name</label>
                                 <input
                                     type="text"
                                     required
                                     value={createForm.name}
                                     onChange={e => setCreateForm({ ...createForm, name: e.target.value })}
-                                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium"
+                                    className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200'}`}
                                     placeholder="e.g. Vacation Fund"
                                 />
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Target Amount ($)</label>
+                                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Target Amount ($)</label>
                                     <input
                                         type="number"
                                         value={createForm.goalAmount}
                                         onChange={e => setCreateForm({ ...createForm, goalAmount: e.target.value })}
-                                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium"
+                                        className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200'}`}
                                         placeholder="5000"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Target Date</label>
+                                    <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Target Date</label>
                                     <input
                                         type="date"
                                         value={createForm.targetDate}
                                         onChange={e => setCreateForm({ ...createForm, targetDate: e.target.value })}
-                                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-sm"
+                                        className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-sm ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-slate-50 border-slate-200'}`}
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Initial Deposit ($)</label>
+                                <label className={`block text-xs font-bold uppercase mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Initial Deposit ($)</label>
                                 <input
                                     type="number"
                                     value={createForm.initialBalance}
                                     onChange={e => setCreateForm({ ...createForm, initialBalance: e.target.value })}
-                                    className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-700"
+                                    className={`w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold ${isDark ? 'bg-slate-700 border-slate-600 text-emerald-400' : 'bg-slate-50 border-slate-200 text-emerald-700'}`}
                                     placeholder="0.00"
                                 />
                             </div>
 
                             {createForm.goalAmount && createForm.targetDate && (
-                                <div className="bg-emerald-50 p-4 rounded-xl flex items-start gap-3">
+                                <div className={`p-4 rounded-xl flex items-start gap-3 ${isDark ? 'bg-emerald-500/10' : 'bg-emerald-50'}`}>
                                     <Calculator size={18} className="text-emerald-600 mt-0.5" />
                                     <div>
-                                        <p className="text-xs font-bold text-emerald-800 uppercase">Monthly Saving Plan</p>
-                                        <p className="text-sm text-emerald-700 mt-1">
+                                        <p className="text-xs font-bold text-emerald-600 uppercase">Monthly Saving Plan</p>
+                                        <p className={`text-sm mt-1 ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>
                                             You need to save <span className="font-bold">${calculateRequiredMonthlyContribution()}</span> per month to hit your goal.
                                         </p>
                                     </div>
@@ -421,13 +426,13 @@ const Savings = () => {
 
             {/* CLOSE ACCOUNT MODAL */}
             {showCloseModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-                    <div className="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl relative text-center">
-                        <div className="mx-auto w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                    <div className={`rounded-2xl w-full max-w-sm p-6 shadow-2xl relative text-center ${isDark ? 'bg-slate-800 text-white' : 'bg-white'}`}>
+                        <div className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-4 ${isDark ? 'bg-red-500/10' : 'bg-red-100'}`}>
                             <AlertTriangle size={24} className="text-red-600" />
                         </div>
-                        <h3 className="text-xl font-bold text-slate-900 mb-2">Liquidate & Close</h3>
-                        <p className="text-slate-500 text-sm mb-6">
+                        <h3 className={`text-xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>Liquidate & Close</h3>
+                        <p className={`text-sm mb-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                             {selectedAccount?.balance > 0
                                 ? `The remaining ${formatCurrency(selectedAccount?.balance)} will be safely moved to your checking account before this account is deleted.`
                                 : "Are you sure you want to close this account? This action cannot be undone."}
@@ -436,7 +441,7 @@ const Savings = () => {
                         <div className="flex gap-3">
                             <button
                                 onClick={() => setShowCloseModal(false)}
-                                className="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
+                                className={`flex-1 py-2 font-bold rounded-xl transition-colors ${isDark ? 'bg-slate-700 hover:bg-slate-600 text-slate-300' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}
                             >
                                 Cancel
                             </button>
@@ -454,20 +459,19 @@ const Savings = () => {
 
             {savingsAccounts.length === 0 ? (
                 // --- STATE A: NO ACCOUNT ---
-                <div className="flex flex-col items-center justify-center text-center py-20 bg-white rounded-[2.5rem] shadow-sm border border-slate-100 max-w-4xl mx-auto">
-                    <div className="w-32 h-32 bg-emerald-50 rounded-full flex items-center justify-center mb-8 shadow-inner">
+                <div className={`flex flex-col items-center justify-center text-center py-20 rounded-[2.5rem] shadow-sm border max-w-4xl mx-auto ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                    <div className={`w-32 h-32 rounded-full flex items-center justify-center mb-8 shadow-inner ${isDark ? 'bg-emerald-500/10' : 'bg-emerald-50'}`}>
                         <PiggyBank size={64} className="text-emerald-600" />
                     </div>
-                    <h2 className="text-3xl font-bold text-slate-900 mb-4">Start Growing Your Future</h2>
-                    <p className="text-slate-500 max-w-md mx-auto mb-10 text-lg leading-relaxed">
-                        Open a high-yield savings account today and earn <span className="text-emerald-600 font-bold">4.50% APY</span>.
+                    <h2 className={`text-3xl font-bold mb-4 ${isDark ? 'text-white' : 'text-slate-900'}`}>Start Growing Your Future</h2>
+                    <p className={`max-w-md mx-auto mb-10 text-lg leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                        Open a high-yield savings account today and earn <span className="text-emerald-500 font-bold">4.50% APY</span>.
                     </p>
                     <button onClick={handleOpenCreateModal} disabled={creating} className="px-10 py-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-lg shadow-xl shadow-emerald-500/20 hover:-translate-y-1 transition-all disabled:opacity-70 flex items-center gap-3">
                         {creating ? 'Creating...' : <>Open Savings Account <ArrowRight /></>}
                     </button>
                 </div>
             ) : (
-                // --- STATE B: DASHBOARD ---
                 // --- STATE B: DASHBOARD ---
                 <div className="max-w-7xl mx-auto">
                     <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
@@ -562,49 +566,49 @@ const Savings = () => {
                             </div>
 
                             {/* CALCULATOR */}
-                            <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-slate-100">
+                            <div className={`rounded-[2rem] p-8 shadow-sm border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
                                 <div className="flex items-center gap-3 mb-6">
-                                    <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                                    <div className={`p-3 rounded-xl ${isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-600'}`}>
                                         <Calculator size={24} />
                                     </div>
-                                    <h3 className="text-xl font-bold text-slate-900">Variables & Projection</h3>
+                                    <h3 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Variables & Projection</h3>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
                                     <div className="space-y-6">
                                         <div className="space-y-4">
                                             <div>
-                                                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Initial Deposit</label>
+                                                <label className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>Initial Deposit</label>
                                                 <div className="relative mt-1">
                                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                                                     <input
                                                         type="number"
                                                         value={calcInitial}
                                                         onChange={(e) => setCalcInitial(parseFloat(e.target.value) || 0)}
-                                                        className="w-full pl-8 pr-4 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-emerald-500"
+                                                        className={`w-full pl-8 pr-4 py-3 rounded-xl font-bold border-none focus:ring-2 focus:ring-emerald-500 ${isDark ? 'bg-slate-700 text-white' : 'bg-slate-50 text-slate-900'}`}
                                                     />
                                                 </div>
                                             </div>
 
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div>
-                                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Contribution</label>
+                                                    <label className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>Contribution</label>
                                                     <div className="relative mt-1">
                                                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                                                         <input
                                                             type="number"
                                                             value={calcMonthly}
                                                             onChange={(e) => setCalcMonthly(parseFloat(e.target.value) || 0)}
-                                                            className="w-full pl-6 pr-3 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-emerald-500"
+                                                            className={`w-full pl-6 pr-3 py-3 rounded-xl font-bold border-none focus:ring-2 focus:ring-emerald-500 ${isDark ? 'bg-slate-700 text-white' : 'bg-slate-50 text-slate-900'}`}
                                                         />
                                                     </div>
                                                 </div>
                                                 <div>
-                                                    <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Freq</label>
+                                                    <label className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>Freq</label>
                                                     <select
                                                         value={calcFreq}
                                                         onChange={(e) => setCalcFreq(parseInt(e.target.value))}
-                                                        className="w-full mt-1 px-3 py-3 bg-slate-50 rounded-xl font-bold text-slate-900 border-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                                                        className={`w-full mt-1 px-3 py-3 rounded-xl font-bold border-none focus:ring-2 focus:ring-emerald-500 cursor-pointer ${isDark ? 'bg-slate-700 text-white' : 'bg-slate-50 text-slate-900'}`}
                                                     >
                                                         <option value={12}>Monthly</option>
                                                         <option value={4}>Quarterly</option>
@@ -614,7 +618,7 @@ const Savings = () => {
                                             </div>
 
                                             <div>
-                                                <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Duration: {calcYears} Years</label>
+                                                <label className={`text-xs font-bold uppercase tracking-widest ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>Duration: {calcYears} Years</label>
                                                 <input
                                                     type="range"
                                                     min="1" max="30"
@@ -626,7 +630,7 @@ const Savings = () => {
                                         </div>
                                     </div>
 
-                                    <div className="bg-slate-900 rounded-2xl p-6 text-white h-full flex flex-col justify-between">
+                                    <div className={`rounded-2xl p-6 h-full flex flex-col justify-between ${isDark ? 'bg-slate-900 text-white' : 'bg-slate-900 text-white'}`}>
                                         <div>
                                             <p className="text-slate-400 text-sm font-medium mb-1">Projected Balance</p>
                                             <h3 className="text-4xl font-bold text-emerald-400 tracking-tight">
@@ -663,7 +667,7 @@ const Savings = () => {
                             <div className="flex justify-center mt-6">
                                 <button
                                     onClick={() => setShowCloseModal(true)}
-                                    className="text-slate-400 hover:text-red-500 text-sm font-medium flex items-center gap-2 transition-colors py-2 px-4 rounded-lg hover:bg-red-50"
+                                    className={`text-sm font-medium flex items-center gap-2 transition-colors py-2 px-4 rounded-lg hover:bg-red-50 hover:text-red-500 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}
                                 >
                                     <Trash2 size={16} /> Close Savings Account
                                 </button>
@@ -675,16 +679,16 @@ const Savings = () => {
                         <div className="space-y-8">
 
                             {/* QUICK TRANSFER */}
-                            <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100">
-                                <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-2">
+                            <div className={`rounded-[2rem] p-6 shadow-sm border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                                <h3 className={`font-bold mb-6 flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                                     <Plus size={24} className="text-emerald-600" /> Quick Transfer
                                 </h3>
 
                                 <div className="space-y-4">
-                                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex justify-between items-center">
+                                    <div className={`p-4 rounded-2xl border flex justify-between items-center ${isDark ? 'bg-slate-700 border-slate-600' : 'bg-slate-50 border-slate-100'}`}>
                                         <div>
-                                            <p className="text-xs text-slate-500 font-bold uppercase">From Checking</p>
-                                            <p className="font-bold text-slate-900 text-lg">{formatCurrency(checkingAccount?.balance)}</p>
+                                            <p className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>From Checking</p>
+                                            <p className={`font-bold text-lg ${isDark ? 'text-emerald-400' : 'text-slate-900'}`}>{formatCurrency(checkingAccount?.balance)}</p>
                                         </div>
                                         <ArrowRight className="text-slate-300" size={20} />
                                     </div>
@@ -695,7 +699,7 @@ const Savings = () => {
                                             type="number"
                                             value={transferAmount}
                                             onChange={(e) => setTransferAmount(e.target.value)}
-                                            className="w-full p-4 pl-10 bg-white border border-slate-200 rounded-2xl font-bold text-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                                            className={`w-full p-4 pl-10 border rounded-2xl font-bold text-lg focus:ring-2 focus:ring-emerald-500 outline-none ${isDark ? 'bg-slate-700 border-slate-600 text-white' : 'bg-white border-slate-200 text-slate-900'}`}
                                             placeholder="50.00"
                                         />
                                     </div>
@@ -710,7 +714,7 @@ const Savings = () => {
                                 </div>
 
                                 {message && (
-                                    <div className={`mt-4 p-3 rounded-xl flex items-center gap-2 font-medium text-sm animate-fade-in ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
+                                    <div className={`mt-4 p-3 rounded-xl flex items-center gap-2 font-medium text-sm animate-fade-in ${message.type === 'success' ? (isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-50 text-emerald-700') : (isDark ? 'bg-red-500/10 text-red-400' : 'bg-red-50 text-red-600')}`}>
                                         {message.type === 'success' ? <CheckCircle size={18} /> : <ShieldCheck size={18} />}
                                         {message.text}
                                     </div>
@@ -718,8 +722,8 @@ const Savings = () => {
                             </div>
 
                             {/* TRANSACTION HISTORY */}
-                            <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100 min-h-[400px]">
-                                <h3 className="font-bold text-slate-900 mb-6 flex items-center gap-2">
+                            <div className={`rounded-[2rem] p-6 shadow-sm border min-h-[400px] ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                                <h3 className={`font-bold mb-6 flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                                     <ArrowUpRight size={20} className="text-slate-400" /> Activity
                                 </h3>
 
@@ -732,17 +736,20 @@ const Savings = () => {
                                         transactions.map(tx => {
                                             const isDeposit = String(tx.receiverAccountNumber) === String(selectedAccount?.accountNumber);
                                             return (
-                                                <div key={tx.id} className="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-colors group">
+                                                <div key={tx.id} className={`flex items-center justify-between p-3 rounded-xl transition-colors group ${isDark ? 'hover:bg-slate-700' : 'hover:bg-slate-50'}`}>
                                                     <div className="flex items-center gap-3">
-                                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDeposit ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+                                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isDeposit
+                                                            ? (isDark ? 'bg-emerald-500/10 text-emerald-400' : 'bg-emerald-100 text-emerald-600')
+                                                            : (isDark ? 'bg-slate-700 text-slate-400' : 'bg-slate-100 text-slate-500')
+                                                            }`}>
                                                             {isDeposit ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
                                                         </div>
                                                         <div>
-                                                            <p className="font-bold text-slate-900 text-sm">{isDeposit ? 'Deposit' : 'Withdrawal'}</p>
+                                                            <p className={`font-bold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>{isDeposit ? 'Deposit' : 'Withdrawal'}</p>
                                                             <p className="text-xs text-slate-400">{new Date(tx.timestamp).toLocaleDateString()}</p>
                                                         </div>
                                                     </div>
-                                                    <span className={`font-bold text-sm ${isDeposit ? 'text-emerald-600' : 'text-slate-900'}`}>
+                                                    <span className={`font-bold text-sm ${isDeposit ? (isDark ? 'text-emerald-400' : 'text-emerald-600') : (isDark ? 'text-white' : 'text-slate-900')}`}>
                                                         {isDeposit ? '+' : '-'}{formatCurrency(tx.amount)}
                                                     </span>
                                                 </div>
@@ -751,8 +758,6 @@ const Savings = () => {
                                     )}
                                 </div>
                             </div>
-
-
 
                         </div>
                     </div>

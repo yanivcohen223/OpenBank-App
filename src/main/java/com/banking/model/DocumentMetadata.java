@@ -12,20 +12,20 @@ public class DocumentMetadata {
     private String fileName;
     private String fileType;
     private long fileSize;
-    private String firebaseUrl;
+    private String fileUrl;
     private LocalDateTime uploadedAt;
 
     public DocumentMetadata() {
     }
 
     public DocumentMetadata(String id, String userId, String fileName, String fileType, long fileSize,
-            String firebaseUrl, LocalDateTime uploadedAt) {
+            String fileUrl, LocalDateTime uploadedAt) {
         this.id = id;
         this.userId = userId;
         this.fileName = fileName;
         this.fileType = fileType;
         this.fileSize = fileSize;
-        this.firebaseUrl = firebaseUrl;
+        this.fileUrl = fileUrl;
         this.uploadedAt = uploadedAt;
     }
 
@@ -73,12 +73,12 @@ public class DocumentMetadata {
         this.fileSize = fileSize;
     }
 
-    public String getFirebaseUrl() {
-        return firebaseUrl;
+    public String getFileUrl() {
+        return fileUrl;
     }
 
-    public void setFirebaseUrl(String firebaseUrl) {
-        this.firebaseUrl = firebaseUrl;
+    public void setFileUrl(String fileUrl) {
+        this.fileUrl = fileUrl;
     }
 
     public LocalDateTime getUploadedAt() {
@@ -95,7 +95,7 @@ public class DocumentMetadata {
         private String fileName;
         private String fileType;
         private long fileSize;
-        private String firebaseUrl;
+        private String fileUrl;
         private LocalDateTime uploadedAt;
 
         DocumentMetadataBuilder() {
@@ -126,8 +126,8 @@ public class DocumentMetadata {
             return this;
         }
 
-        public DocumentMetadataBuilder firebaseUrl(String firebaseUrl) {
-            this.firebaseUrl = firebaseUrl;
+        public DocumentMetadataBuilder fileUrl(String fileUrl) {
+            this.fileUrl = fileUrl;
             return this;
         }
 
@@ -137,7 +137,7 @@ public class DocumentMetadata {
         }
 
         public DocumentMetadata build() {
-            return new DocumentMetadata(id, userId, fileName, fileType, fileSize, firebaseUrl, uploadedAt);
+            return new DocumentMetadata(id, userId, fileName, fileType, fileSize, fileUrl, uploadedAt);
         }
     }
 }

@@ -4,7 +4,10 @@ import { Wallet, MoreHorizontal, Plus, ShieldCheck, ArrowRight, X, Trash2, Credi
 import { useAuth } from '../context/AuthContext';
 import api from '../api/api';
 
+import { useTheme } from '../context/ThemeContext';
+
 const Accounts = () => {
+    const { isDark } = useTheme();
     const { user } = useAuth();
     const [accounts, setAccounts] = useState([]);
     const [cards, setCards] = useState([]);
@@ -216,18 +219,18 @@ const Accounts = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 p-8 animate-fade-in">
+        <div className={`min-h-screen p-8 animate-fade-in ${isDark ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900'}`}>
             <div className="max-w-7xl mx-auto space-y-8">
 
                 <header className="flex justify-between items-center">
                     <div>
-                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Accounts</h1>
-                        <p className="text-slate-500 mt-1">View and manage your financial accounts.</p>
+                        <h1 className={`text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>Accounts</h1>
+                        <p className={`mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>View and manage your financial accounts.</p>
                     </div>
                 </header>
 
                 {loading ? (
-                    <div className="text-center py-20 text-slate-400">Loading accounts...</div>
+                    <div className={`text-center py-20 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Loading accounts...</div>
                 ) : (
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {accounts.map((acc, index) => {
@@ -237,7 +240,7 @@ const Accounts = () => {
                             const isMenuOpen = activeDropdownId === acc.id;
 
                             return (
-                                <div key={acc.id} className={`bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 hover:shadow-md transition-all group flex flex-col justify-between min-h-[16rem] relative overflow-visible`}>
+                                <div key={acc.id} className={`p-6 rounded-[2rem] shadow-sm border hover:shadow-md transition-all group flex flex-col justify-between min-h-[16rem] relative overflow-visible ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
                                     {/* Dynamic Background Blur - clipped to inside manually via overflow-hidden on container? No, overflow-visible for menu. Use absolute div for bg */}
                                     <div className="absolute inset-0 rounded-[2rem] overflow-hidden pointer-events-none">
                                         <div className={`absolute top-0 right-0 w-48 h-48 rounded-full blur-3xl opacity-10 -translate-y-1/2 translate-x-1/3 ${colorClass.split(' ')[0]}`}></div>
@@ -252,14 +255,14 @@ const Accounts = () => {
                                             <div className="relative">
                                                 <button
                                                     onClick={(e) => toggleDropdown(e, acc.id)}
-                                                    className={`p-2 rounded-full transition-colors ${isMenuOpen ? 'bg-slate-100 text-slate-900' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'}`}
+                                                    className={`p-2 rounded-full transition-colors ${isMenuOpen ? (isDark ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-900') : (isDark ? 'text-slate-400 hover:text-white hover:bg-slate-700' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50')}`}
                                                 >
                                                     <MoreHorizontal size={20} />
                                                 </button>
 
                                                 {isMenuOpen && (
-                                                    <div ref={dropdownRef} className="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-xl border border-slate-100 z-50 p-1 animate-fade-in-up origin-top-right">
-                                                        <button onClick={() => handleDeleteAccount(acc.id)} className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2 transition-colors font-medium">
+                                                    <div ref={dropdownRef} className={`absolute right-0 top-full mt-2 w-48 rounded-xl shadow-xl border z-50 p-1 animate-fade-in-up origin-top-right ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                                                        <button onClick={() => handleDeleteAccount(acc.id)} className="w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-red-500/10 rounded-lg flex items-center gap-2 transition-colors font-medium">
                                                             <Trash2 size={16} /> Close Account
                                                         </button>
                                                     </div>
@@ -276,8 +279,8 @@ const Accounts = () => {
                                             {isMain && <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600">Primary</span>}
                                         </div>
 
-                                        <h3 className="text-3xl font-bold text-slate-900 tracking-tight">{formatCurrency(acc.balance, acc.currency || 'USD')}</h3>
-                                        <p className="text-slate-500 font-medium text-lg">{isMain ? "Main Account" : acc.name}</p>
+                                        <h3 className={`text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>{formatCurrency(acc.balance, acc.currency || 'USD')}</h3>
+                                        <p className={`font-medium text-lg ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{isMain ? "Main Account" : acc.name}</p>
 
                                         <p className="text-slate-400 text-xs mt-1 font-mono tracking-wide">
                                             {acc.accountNumber} • {(acc.type || 'CHECKING').replace('_', ' ')}
@@ -289,13 +292,13 @@ const Accounts = () => {
                                         <div className="mt-6 flex gap-2 z-10 relative">
                                             <button
                                                 onClick={() => handleDeposit(acc)}
-                                                className="flex-1 py-2 px-3 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                                className="flex-1 py-2 px-3 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                                             >
                                                 <ArrowRight size={14} className="rotate-45" /> Deposit
                                             </button>
                                             <button
                                                 onClick={() => handleWithdrawClick(acc)}
-                                                className="flex-1 py-2 px-3 bg-slate-50 text-slate-600 hover:bg-slate-100 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${isDark ? 'bg-slate-700/50 text-slate-300 hover:bg-slate-700' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}
                                             >
                                                 <ArrowRight size={14} className="-rotate-[135deg]" /> Withdraw
                                             </button>
@@ -305,14 +308,14 @@ const Accounts = () => {
 
                                     {/* Linked Instruments (Cards) */}
                                     {linkedCards.length > 0 && (
-                                        <div className="mt-4 pt-4 border-t border-slate-100 z-10 relative">
+                                        <div className={`mt-4 pt-4 border-t z-10 relative ${isDark ? 'border-slate-700' : 'border-slate-100'}`}>
                                             <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-3">Linked Cards</p>
                                             <div className="space-y-2">
                                                 {linkedCards.map(card => (
-                                                    <div key={card.id} className="flex items-center gap-3 text-sm text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                                    <div key={card.id} className={`flex items-center gap-3 text-sm p-2 rounded-lg border ${isDark ? 'bg-slate-900/50 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-100 text-slate-600'}`}>
                                                         <CreditCard size={14} className="text-brand-600" />
                                                         <span className="font-mono">**** {card.cardNumber.slice(-4)}</span>
-                                                        <span className="text-[10px] bg-slate-200 px-1.5 rounded text-slate-600 ml-auto">{card.type}</span>
+                                                        <span className={`text-[10px] px-1.5 rounded ml-auto ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-600'}`}>{card.type}</span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -322,12 +325,30 @@ const Accounts = () => {
                             );
                         })}
 
-                        <div className="border-2 border-dashed border-slate-200 rounded-[2rem] min-h-[16rem] flex flex-col items-center justify-center text-center cursor-pointer hover:border-brand-300 hover:bg-slate-50/50 transition-all group p-6" onClick={() => setShowAddModal(true)}>
-                            <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 group-hover:bg-brand-100 group-hover:text-brand-600 transition-colors shadow-sm">
-                                <Plus size={32} className="text-slate-400 group-hover:text-brand-600" />
+                        <div className={`border-2 border-dashed rounded-[2rem] min-h-[16rem] flex flex-col items-center justify-center text-center cursor-pointer transition-all group p-6 ${isDark ? 'border-slate-700 hover:border-brand-500 hover:bg-slate-800' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50/50'}`} onClick={() => setShowAddModal(true)}>
+                            <div className={`h-16 w-16 rounded-full flex items-center justify-center mb-4 transition-colors shadow-sm ${isDark ? 'bg-slate-800 text-slate-500 group-hover:bg-brand-500/20 group-hover:text-brand-400' : 'bg-slate-100 text-slate-400 group-hover:bg-brand-100 group-hover:text-brand-600'}`}>
+                                <Plus size={32} />
                             </div>
-                            <h3 className="font-bold text-slate-700 group-hover:text-brand-700 transition-colors">Open New Account</h3>
-                            <p className="text-sm text-slate-400 mt-2">Savings, Investment, Business...</p>
+                            <h3 className={`font-bold transition-colors ${isDark ? 'text-slate-300 group-hover:text-brand-400' : 'text-slate-700 group-hover:text-brand-700'}`}>Open New Account</h3>
+                            <p className="text-sm text-slate-500 mt-2">Savings, Investment, Business...</p>
+                        </div>
+
+                        {/* Account Limits Card (New) */}
+                        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-[2rem] p-6 flex flex-col justify-between hover:shadow-md transition-all group relative overflow-hidden dark:from-slate-800 dark:to-slate-900 dark:border-slate-700">
+                            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-100 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 opacity-50 dark:opacity-20"></div>
+
+                            <div className="z-10">
+                                <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm text-blue-600 mb-4 dark:bg-slate-800 dark:text-blue-400 dark:border dark:border-slate-700">
+                                    <ShieldCheck size={24} />
+                                </div>
+                                <h3 className="font-bold text-slate-900 text-lg dark:text-white">Account Limits</h3>
+                                <p className="text-slate-500 text-xs mt-1 dark:text-slate-400">Daily Cap: <strong className="dark:text-slate-200">$5,000</strong></p>
+                                <p className="text-slate-500 text-xs dark:text-slate-400">ATM Withdraw: <strong className="dark:text-slate-200">$1,000</strong></p>
+                            </div>
+
+                            <button className="mt-4 w-full py-2 bg-white border border-blue-200 text-blue-700 font-bold rounded-xl text-xs hover:bg-blue-50 transition-colors z-10 dark:bg-slate-800 dark:border-slate-700 dark:text-blue-400 dark:hover:bg-slate-700">
+                                Adjust Limits
+                            </button>
                         </div>
                     </div>
                 )}
@@ -336,38 +357,38 @@ const Accounts = () => {
             {/* Quick Withdraw Modal */}
             {showWithdrawModal && activeWithdrawAccount && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-[2rem] w-full max-w-sm p-8 shadow-2xl animate-fade-in-up relative overflow-hidden text-center">
+                    <div className={`rounded-[2rem] w-full max-w-sm p-8 shadow-2xl animate-fade-in-up relative overflow-hidden text-center ${isDark ? 'bg-slate-800 text-white' : 'bg-white text-slate-900'}`}>
                         <button
                             onClick={() => setShowWithdrawModal(false)}
-                            className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors"
+                            className={`absolute top-6 right-6 p-2 rounded-full transition-colors ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-700' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
                         >
                             <X size={24} />
                         </button>
 
                         <div className="mb-6">
-                            <div className="w-16 h-16 bg-slate-100 text-slate-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
                                 <ArrowRight size={32} className="-rotate-[135deg]" />
                             </div>
-                            <h2 className="text-2xl font-bold text-slate-900">Withdraw Funds</h2>
-                            <p className="text-slate-500 text-sm mt-1">Move money to Main Account.</p>
+                            <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Withdraw Funds</h2>
+                            <p className={`text-sm mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Move money to Main Account.</p>
                         </div>
 
                         <form onSubmit={submitWithdraw} className="space-y-6">
-                            <div className="bg-slate-50 p-4 rounded-xl text-left border border-slate-100">
+                            <div className={`p-4 rounded-xl text-left border ${isDark ? 'bg-slate-700/50 border-slate-700' : 'bg-slate-50 border-slate-100'}`}>
                                 <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-1">From</p>
-                                <p className="font-bold text-slate-900">{activeWithdrawAccount.name}</p>
+                                <p className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{activeWithdrawAccount.name}</p>
                                 <p className="text-xs text-slate-500">Balance: {formatCurrency(activeWithdrawAccount.balance, activeWithdrawAccount.currency)}</p>
                             </div>
 
                             <div>
-                                <label className="block text-sm font-bold text-slate-900 mb-2 text-left">Amount</label>
+                                <label className={`block text-sm font-bold mb-2 text-left ${isDark ? 'text-slate-300' : 'text-slate-900'}`}>Amount</label>
                                 <div className="relative">
                                     <span className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
                                     <input
                                         type="number"
                                         step="0.01"
                                         autoFocus
-                                        className="w-full p-4 pl-10 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900 outline-none font-bold text-xl"
+                                        className={`w-full p-4 pl-10 border rounded-xl focus:ring-2 outline-none font-bold text-xl ${isDark ? 'bg-slate-700 border-slate-600 focus:ring-slate-500 text-white' : 'bg-white border-slate-200 focus:ring-slate-900'}`}
                                         placeholder="0.00"
                                         value={withdrawAmount}
                                         onChange={(e) => setWithdrawAmount(e.target.value)}
@@ -378,7 +399,7 @@ const Accounts = () => {
                             <button
                                 type="submit"
                                 disabled={withdrawLoading || !withdrawAmount}
-                                className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all shadow-lg active:scale-[0.98] disabled:opacity-50"
+                                className={`w-full py-4 font-bold rounded-xl transition-all shadow-lg active:scale-[0.98] disabled:opacity-50 ${isDark ? 'bg-slate-100 text-slate-900 hover:bg-white' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
                             >
                                 {withdrawLoading ? 'Processing...' : 'Confirm Withdrawal'}
                             </button>
@@ -389,27 +410,27 @@ const Accounts = () => {
 
             {showAddModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-[2rem] w-full max-w-lg p-8 shadow-2xl animate-fade-in-up relative overflow-hidden">
+                    <div className={`rounded-[2rem] w-full max-w-lg p-8 shadow-2xl animate-fade-in-up relative overflow-hidden ${isDark ? 'bg-slate-800 text-white' : 'bg-white'}`}>
 
                         {/* Close Button */}
                         <button
                             onClick={() => setShowAddModal(false)}
-                            className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors"
+                            className={`absolute top-6 right-6 p-2 rounded-full transition-colors ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-700' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
                         >
                             <X size={24} />
                         </button>
 
                         <div className="mb-8">
-                            <h2 className="text-2xl font-bold text-slate-900">Open Account</h2>
-                            <p className="text-slate-500 text-sm">Expand your financial portfolio.</p>
+                            <h2 className={`text-2xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>Open Account</h2>
+                            <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Expand your financial portfolio.</p>
                         </div>
 
                         {/* Tabs */}
-                        <div className="flex gap-2 p-1.5 bg-slate-100 rounded-xl mb-8">
-                            <button onClick={() => setActiveTab('new')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all shadow-sm flex items-center justify-center gap-2 ${activeTab === 'new' ? 'bg-white text-brand-700 ring-1 ring-black/5' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 shadow-none'}`}>
+                        <div className={`flex gap-2 p-1.5 rounded-xl mb-8 ${isDark ? 'bg-slate-700' : 'bg-slate-100'}`}>
+                            <button onClick={() => setActiveTab('new')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all shadow-sm flex items-center justify-center gap-2 ${activeTab === 'new' ? (isDark ? 'bg-slate-600 text-white ring-1 ring-white/10' : 'bg-white text-brand-700 ring-1 ring-black/5') : 'text-slate-400 hover:text-slate-300 shadow-none'}`}>
                                 <Plus size={16} /> New Sub-Account
                             </button>
-                            <button onClick={() => setActiveTab('link')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all shadow-sm flex items-center justify-center gap-2 ${activeTab === 'link' ? 'bg-white text-brand-700 ring-1 ring-black/5' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50 shadow-none'}`}>
+                            <button onClick={() => setActiveTab('link')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all shadow-sm flex items-center justify-center gap-2 ${activeTab === 'link' ? (isDark ? 'bg-slate-600 text-white ring-1 ring-white/10' : 'bg-white text-brand-700 ring-1 ring-black/5') : 'text-slate-400 hover:text-slate-300 shadow-none'}`}>
                                 <Globe size={16} /> Link External
                             </button>
                         </div>
@@ -417,7 +438,7 @@ const Accounts = () => {
                         <form onSubmit={handleAddAccount} className="space-y-6">
                             {activeTab === 'new' && (
                                 <div className="space-y-4">
-                                    <label className="block text-sm font-bold text-slate-900 mb-1">Account Type</label>
+                                    <label className={`block text-sm font-bold mb-1 ${isDark ? 'text-slate-300' : 'text-slate-900'}`}>Account Type</label>
 
                                     {/* Limits Summary */}
                                     <div className="flex flex-wrap gap-2 mb-3">
@@ -430,7 +451,7 @@ const Accounts = () => {
                                             const count = accounts.filter(a => a.type === limitObj.type).length;
                                             const isFull = count >= limitObj.limit;
                                             return (
-                                                <div key={limitObj.type} className={`text-[10px] px-2 py-1 rounded-full font-bold border ${isFull ? 'bg-red-50 text-red-600 border-red-100' : 'bg-slate-50 text-slate-500 border-slate-100'}`}>
+                                                <div key={limitObj.type} className={`text-[10px] px-2 py-1 rounded-full font-bold border ${isFull ? 'bg-red-500/10 text-red-500 border-red-500/20' : (isDark ? 'bg-slate-700 text-slate-400 border-slate-600' : 'bg-slate-50 text-slate-500 border-slate-100')}`}>
                                                     {limitObj.label}: {count}/{limitObj.limit}
                                                 </div>
                                             );
@@ -439,7 +460,7 @@ const Accounts = () => {
 
                                     <div className="relative">
                                         <select
-                                            className="w-full p-4 pl-12 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none appearance-none font-medium text-slate-700 transition-all cursor-pointer hover:bg-slate-50"
+                                            className={`w-full p-4 pl-12 border rounded-xl focus:ring-2 focus:ring-brand-500 outline-none appearance-none font-medium transition-all cursor-pointer ${isDark ? 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}
                                             value={formData.accountType}
                                             onChange={(e) => setFormData({ ...formData, accountType: e.target.value })}
                                         >
@@ -469,10 +490,10 @@ const Accounts = () => {
                             {/* Currency Dropdown (Only for Foreign Currency) */}
                             {activeTab === 'new' && formData.accountType === 'FOREIGN_CURRENCY' && (
                                 <div className="space-y-4 animate-fade-in-up">
-                                    <label className="block text-sm font-bold text-slate-900 mb-1">Select Currency</label>
+                                    <label className={`block text-sm font-bold mb-1 ${isDark ? 'text-slate-300' : 'text-slate-900'}`}>Select Currency</label>
                                     <div className="relative">
                                         <select
-                                            className="w-full p-4 pl-12 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none appearance-none font-medium text-slate-700 transition-all cursor-pointer hover:bg-slate-50"
+                                            className={`w-full p-4 pl-12 border rounded-xl focus:ring-2 focus:ring-brand-500 outline-none appearance-none font-medium transition-all cursor-pointer ${isDark ? 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}
                                             value={formData.currency || 'USD'}
                                             onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
                                         >
@@ -496,27 +517,27 @@ const Accounts = () => {
                             )}
 
                             <div>
-                                <label className="block text-sm font-bold text-slate-900 mb-2">Account Name</label>
-                                <input type="text" placeholder="e.g. Vacation Fund" className="w-full p-4 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none font-medium transition-all" value={formData.accountName} onChange={(e) => setFormData({ ...formData, accountName: e.target.value })} />
+                                <label className={`block text-sm font-bold mb-2 ${isDark ? 'text-slate-300' : 'text-slate-900'}`}>Account Name</label>
+                                <input type="text" placeholder="e.g. Vacation Fund" className={`w-full p-4 border rounded-xl focus:ring-2 outline-none font-medium transition-all ${isDark ? 'bg-slate-700 border-slate-600 text-white focus:ring-brand-500' : 'bg-white border-slate-200 focus:ring-brand-500'}`} value={formData.accountName} onChange={(e) => setFormData({ ...formData, accountName: e.target.value })} />
                             </div>
 
                             {activeTab === 'link' && (
-                                <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 animate-fade-in">
-                                    <label className="block text-sm font-bold text-blue-900 mb-2">Account ID (Verification)</label>
+                                <div className={`p-4 rounded-xl border animate-fade-in ${isDark ? 'bg-blue-900/20 border-blue-800' : 'bg-blue-50 border-blue-100'}`}>
+                                    <label className={`block text-sm font-bold mb-2 ${isDark ? 'text-blue-300' : 'text-blue-900'}`}>Account ID (Verification)</label>
                                     <div className="relative">
-                                        <input type="text" placeholder="Enter 10-digit ID" className="w-full p-4 pl-12 bg-white border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono" value={formData.accountId} onChange={(e) => setFormData({ ...formData, accountId: e.target.value })} />
+                                        <input type="text" placeholder="Enter 10-digit ID" className={`w-full p-4 pl-12 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-mono ${isDark ? 'bg-slate-700 border-blue-800 text-white' : 'bg-white border-blue-200'}`} value={formData.accountId} onChange={(e) => setFormData({ ...formData, accountId: e.target.value })} />
                                         <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-400" size={20} />
                                     </div>
-                                    <p className="text-xs text-blue-600/70 mt-2 ml-1">We will verify this ID against our internal records.</p>
+                                    <p className={`text-xs mt-2 ml-1 ${isDark ? 'text-blue-400' : 'text-blue-600/70'}`}>We will verify this ID against our internal records.</p>
                                 </div>
                             )}
 
                             <div className="flex items-center gap-3 pt-2">
                                 <input id="terms" type="checkbox" className="w-5 h-5 text-brand-600 rounded focus:ring-brand-500 border-slate-300 cursor-pointer" checked={formData.agreed} onChange={(e) => setFormData({ ...formData, agreed: e.target.checked })} />
-                                <label htmlFor="terms" className="text-sm text-slate-600 cursor-pointer select-none">I agree to the terms and conditions</label>
+                                <label htmlFor="terms" className={`text-sm cursor-pointer select-none ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>I agree to the terms and conditions</label>
                             </div>
 
-                            <button type="submit" className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all shadow-lg shadow-slate-900/20 active:scale-[0.98]">
+                            <button type="submit" className={`w-full py-4 font-bold rounded-xl transition-all shadow-lg active:scale-[0.98] ${isDark ? 'bg-brand-600 text-white hover:bg-brand-500' : 'bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20'}`}>
                                 {activeTab === 'new' ? 'Open Account' : 'Link Account'}
                             </button>
                         </form>

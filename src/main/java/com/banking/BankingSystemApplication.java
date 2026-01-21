@@ -11,21 +11,21 @@ import io.github.cdimascio.dotenv.Dotenv;
 public class BankingSystemApplication {
 
     public static void main(String[] args) {
-        java.io.File env = new java.io.File(".env");
-        if (!env.exists()) {
-            System.out.println("WARNING: .env file not found in root directory!");
-        }
+        System.out.println("Working Directory: " + System.getProperty("user.dir"));
 
+        // 1. Load .env file
         Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+        System.out.println("Variables loaded from .env: " + dotenv.entries().size());
+
+        System.out.println("DEBUG: .env variables count: " + dotenv.entries().size());
+
+        // 2. Inject into System Properties (Crucial for @Value resolution)
         dotenv.entries().forEach(entry -> {
             System.setProperty(entry.getKey(), entry.getValue());
         });
 
-        System.out.println("Environment variables loaded from .env file.");
-        System.out.println("Loaded CLOUDINARY_URL: " + System.getProperty("CLOUDINARY_URL"));
-
+        // 3. Start Spring
         SpringApplication.run(BankingSystemApplication.class, args);
-        System.out.println("Backend Services Initialized: MongoDB Atlas & Cloudinary are ready.");
     }
 
 }

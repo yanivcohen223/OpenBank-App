@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-    CreditCard, Plus, Eye, EyeOff, ShieldCheck, MapPin, Truck,
-    CheckCircle, Wifi, X, Lock, Flame, Info, ChevronRight,
-    Activity, Trash2, Snowflake, Store, CornerDownRight,
-    ArrowUpRight, ArrowDownLeft, Clock
+    CreditCard, Plus, Eye, EyeOff, ShieldCheck,
+    CheckCircle, Wifi, X, Lock, Unlock,
+    Activity, Trash2, Sliders, ShoppingCart, ShoppingBag,
+    AlertTriangle, Globe
 } from 'lucide-react';
 import api from '../api/api';
+import { useTheme } from '../context/ThemeContext';
 
 const Cards = () => {
+    const { isDark } = useTheme();
     const [activeIndex, setActiveIndex] = useState(0);
     const [showNumber, setShowNumber] = useState(false);
     const [showPIN, setShowPIN] = useState(false);
@@ -19,7 +21,6 @@ const Cards = () => {
 
     // Filtering Logic
     const activeCards = cards.filter(c => c.status === 'ACTIVE' || c.status === 'FROZEN');
-    const inactiveCards = cards.filter(c => c.status === 'CANCELED' || c.status === 'EXPIRED');
 
     // Helper to format 16-digit card number with dashes
     const formatCardNumberWithDashes = (number) => {
@@ -268,272 +269,191 @@ const Cards = () => {
 
     const formatCurrency = (amount) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount || 0);
 
-    if (isLoading) return <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-400">Loading Cards...</div>;
+    if (isLoading) return <div className={`min-h-screen flex items-center justify-center ${isDark ? 'bg-slate-900 text-slate-500' : 'bg-slate-50 text-slate-400'}`}>Loading Cards...</div>;
 
     const activeCard = activeCards[activeIndex];
 
     return (
-        <div className="min-h-screen bg-slate-50 p-8 animate-fade-in pb-24">
+        <div className={`min-h-screen p-8 animate-fade-in pb-24 ${isDark ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-900'}`}>
             <div className="max-w-6xl mx-auto space-y-8">
 
                 <header className="flex justify-between items-end">
                     <div>
-                        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">My Cards</h1>
-                        <p className="text-slate-500 mt-1">Manage and track your card operations.</p>
+                        <h1 className={`text-3xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>My Cards</h1>
+                        <p className={`mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Manage and track your card operations.</p>
                     </div>
                     <button
                         onClick={() => setIsAddModalOpen(true)}
                         disabled={activeCards.length >= 4}
-                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-md ${activeCards.length >= 4 ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+                        className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all shadow-md ${activeCards.length >= 4 ? (isDark ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-slate-200 text-slate-400 cursor-not-allowed') : (isDark ? 'bg-brand-600 text-white hover:bg-brand-500' : 'bg-slate-900 text-white hover:bg-slate-800')}`}
                     >
                         {activeCards.length >= 4 ? 'Limit Reached (4/4)' : <><Plus size={20} /> Order New Card</>}
                     </button>
                 </header>
 
                 {activeCards.length === 0 ? (
-                    <div className="text-center py-20 bg-white rounded-[2rem] border-2 border-dashed border-slate-200">
-                        <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-400"><CreditCard size={32} /></div>
-                        <h3 className="text-xl font-bold text-slate-900">No Active Cards</h3>
-                        <p className="text-slate-500 mb-8 max-w-sm mx-auto mt-2">Order your first physical or virtual card to start managing your funds.</p>
-                        <button onClick={() => setIsAddModalOpen(true)} className="px-8 py-3 bg-slate-900 text-white font-bold rounded-xl shadow-lg hover:transform hover:-translate-y-1 transition-all">Order New Card</button>
+                    <div className={`p-12 rounded-[2.5rem] text-center border-2 border-dashed ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-200'}`}>
+                        <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${isDark ? 'bg-slate-700 text-slate-500' : 'bg-slate-50 text-slate-300'}`}>
+                            <CreditCard size={40} />
+                        </div>
+                        <h2 className={`text-2xl font-bold mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>No Active Cards</h2>
+                        <p className={`mb-8 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Order a physical or virtual card to get started.</p>
+                        <button onClick={() => setIsAddModalOpen(true)} className={`px-8 py-4 rounded-xl font-bold transition-all shadow-lg hover:-translate-y-1 ${isDark ? 'bg-brand-600 text-white hover:bg-brand-500' : 'bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20'}`}>
+                            Order First Card
+                        </button>
                     </div>
                 ) : (
-                    <div className="grid lg:grid-cols-12 gap-8 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        {/* LEFT COLUMN: Carousel & Actions */}
+                        <div className="lg:col-span-5 space-y-8">
 
-                        {/* --- LEFT: CARD & ACTIONS --- */}
-                        <div className="lg:col-span-12 xl:col-span-5 space-y-8">
-
-                            {/* Card Visualizer */}
-                            <div className="flex flex-col items-center">
-                                <div className="relative w-full max-w-[400px] aspect-[1.586/1] transition-transform duration-500 hover:scale-[1.01]">
+                            {/* CARD CAROUSEL */}
+                            <div className="relative group perspective-1000">
+                                <div className="relative h-64 w-full transition-all duration-500 preserve-3d">
+                                    {/* Card Face */}
                                     <div
-                                        className={`absolute inset-0 rounded-[22px] shadow-2xl overflow-hidden transition-all duration-500 border border-white/10 ${activeCard.status === 'CANCELED' ? 'grayscale opacity-80' : ''}`}
-                                        style={{ background: getGradient(activeCard.type) }}
+                                        className="absolute inset-0 rounded-[2rem] p-8 text-white shadow-2xl flex flex-col justify-between transition-all duration-500 select-none overflow-hidden"
+                                        style={{
+                                            background: getGradient(activeCard.provider),
+                                            transform: `rotateX(0deg) scale(1)`,
+                                            boxShadow: isDark ? '0 20px 50px -12px rgba(0,0,0,0.7)' : '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+                                        }}
                                     >
-                                        <div className="absolute inset-0 bg-noise opacity-[0.08] pointer-events-none"></div>
+                                        {/* Texture Overlay */}
+                                        <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] mix-blend-overlay"></div>
+                                        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
 
-                                        {/* Status Overlays */}
-                                        {activeCard.status === 'FROZEN' && (
-                                            <div className="absolute inset-0 bg-blue-500/30 backdrop-blur-[2px] z-20 flex items-center justify-center flex-col text-white animate-fade-in">
-                                                <Snowflake size={48} className="mb-2 opacity-90 animate-pulse" />
-                                                <span className="font-bold tracking-widest text-lg">FROZEN</span>
+                                        <div className="relative z-10 flex justify-between items-start">
+                                            <div className="bg-white/20 backdrop-blur-md px-3 py-1 rounded-lg border border-white/10">
+                                                <span className="font-bold text-xs tracking-widest">{activeCard.type || 'DEBIT'}</span>
                                             </div>
-                                        )}
-                                        {activeCard.status === 'CANCELED' && (
-                                            <div className="absolute inset-0 bg-black/40 z-20 flex items-center justify-center flex-col text-white">
-                                                <X size={48} className="mb-2 opacity-90" />
-                                                <span className="font-bold tracking-widest text-lg">CANCELED</span>
-                                            </div>
-                                        )}
+                                            <Wifi size={24} className="opacity-80" />
+                                        </div>
 
-                                        <div className="relative z-10 h-full flex flex-col justify-between p-6 text-white">
-                                            <div className="flex justify-between items-start">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center backdrop-blur-md"><Wifi size={18} className="rotate-90" /></div>
-                                                    <span className="font-bold tracking-wider text-xs opacity-80">OpenBank Premium</span>
+                                        <div className="relative z-10 text-center scale-110 my-4">
+                                            {activeCard.isFrozen && (
+                                                <div className="absolute inset-0 flex items-center justify-center z-50">
+                                                    <div className="bg-black/40 backdrop-blur-sm px-6 py-2 rounded-full border border-white/20 flex items-center gap-2">
+                                                        <Lock size={16} /> <span className="text-sm font-bold tracking-widest uppercase">Frozen</span>
+                                                    </div>
                                                 </div>
-                                                <span className="font-black italic text-lg opacity-80">{activeCard.type}</span>
-                                            </div>
+                                            )}
+                                            <p className={`font-mono text-3xl tracking-[0.2em] drop-shadow-md transition-all duration-300 ${activeCard.isFrozen ? 'opacity-30 blur-sm' : ''}`}>
+                                                {showNumber ? formatCardNumberWithDashes(activeCard.cardNumber) : `•••• •••• •••• ${activeCard.cardNumber.slice(-4)}`}
+                                            </p>
+                                        </div>
 
-                                            <div className="pl-1">
-                                                <div className="w-10 h-7 rounded-sm bg-gradient-to-br from-yellow-200 to-yellow-500 border border-yellow-600/30 relative mb-4 shadow-sm overflow-hidden">
-                                                    <div className="absolute inset-0 opacity-20 bg-[linear-gradient(45deg,transparent_25%,rgba(0,0,0,0.5)_50%,transparent_75%)] bg-[length:5px_5px]"></div>
-                                                </div>
-                                                <div className="font-mono text-xl tracking-[0.2em] h-8 flex items-center gap-4 transition-all duration-300">
-                                                    {showPIN ? (
-                                                        <span className="tracking-[0.5em]">{activeCard.pin}</span>
-                                                    ) : showNumber ? (
-                                                        activeCard.cardNumber.match(/.{1,4}/g).join(' ')
-                                                    ) : (
-                                                        <span className="flex gap-2"><span>****</span><span>****</span><span>****</span><span>{activeCard.cardNumber.slice(-4)}</span></span>
-                                                    )}
-                                                </div>
+                                        <div className="relative z-10 flex justify-between items-end">
+                                            <div>
+                                                <p className="text-[10px] opacity-70 uppercase tracking-widest mb-1">Card Holder</p>
+                                                <p className="font-bold tracking-wide text-lg text-shadow-sm truncate max-w-[180px]">{activeCard.holderName}</p>
                                             </div>
-
-                                            <div className="flex justify-between items-end">
-                                                <div className="max-w-[180px]">
-                                                    <div className="text-[8px] uppercase tracking-widest opacity-50 mb-0.5 font-bold">Card Holder</div>
-                                                    <div className="font-medium tracking-wide text-xs md:text-sm uppercase truncate">{activeCard.cardHolder}</div>
-                                                </div>
-                                                <div className="text-right">
-                                                    <div className="text-[8px] uppercase tracking-widest opacity-50 mb-0.5 font-bold">Expires</div>
-                                                    <div className="font-medium tracking-wide text-xs md:text-sm">{activeCard.expiryDate}</div>
-                                                </div>
+                                            <div className="text-right">
+                                                <p className="text-[10px] opacity-70 uppercase tracking-widest mb-1">Expires</p>
+                                                <p className="font-mono font-bold">{activeCard.expiryDate}</p>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Dots Nav */}
-                                <div className="flex gap-2 mt-6">
-                                    {activeCards.map((_, i) => (
-                                        <button key={i} onClick={() => { setActiveIndex(i); setShowNumber(false); setShowPIN(false); }} className={`h-1.5 transition-all duration-300 rounded-full ${i === activeIndex ? 'w-8 bg-slate-900' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}`} />
-                                    ))}
-                                </div>
+                                {/* Navigation Dots */}
+                                {activeCards.length > 1 && (
+                                    <div className="flex justify-center gap-2 mt-6">
+                                        {activeCards.map((_, idx) => (
+                                            <button
+                                                key={idx}
+                                                onClick={() => setActiveIndex(idx)}
+                                                className={`h-2 rounded-full transition-all duration-300 ${idx === activeIndex ? `w-8 ${isDark ? 'bg-brand-500' : 'bg-slate-800'}` : `w-2 ${isDark ? 'bg-slate-700' : 'bg-slate-300'} hover:bg-slate-400`}`}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
-                            {/* Actions & Spending Directly Below */}
-                            <div className={`bg-white p-6 rounded-[2rem] shadow-sm border border-slate-100 space-y-8 transition-all ${activeCard.status === 'CANCELED' ? 'opacity-60 pointer-events-none select-none grayscale-[0.5]' : ''}`}>
-                                <div>
-                                    <div className="flex justify-between items-end mb-4">
-                                        <div>
-                                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Monthly Spent</p>
-                                            <h3 className="text-2xl font-bold text-slate-900">{formatCurrency(activeCard.monthlySpending)}</h3>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Monthly Limit</p>
-                                            <p className="font-bold text-slate-700">{formatCurrency(activeCard.limit)}</p>
-                                        </div>
-                                    </div>
-                                    <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden relative">
-                                        <div
-                                            className={`h-full transition-all duration-1000 ${activeCard.status === 'CANCELED' ? 'bg-slate-300' :
-                                                (activeCard.monthlySpending >= activeCard.limit && activeCard.limit > 0) ? 'bg-red-500 animate-pulse' :
-                                                    activeCard.monthlySpending === 0 || activeCard.monthlySpending === null ? 'bg-slate-300' : 'bg-slate-900'
-                                                }`}
-                                            style={{ width: `${activeCard.limit > 0 ? Math.min((activeCard.monthlySpending / activeCard.limit) * 100, 100) : 0}%` }}
-                                        />
-                                    </div>
-                                    <p className="mt-2 text-[10px] text-slate-400 font-bold uppercase text-right">
-                                        {Math.round(((activeCard.monthlySpending || 0) / (activeCard.limit || 1)) * 100)}% of limit reached
-                                    </p>
-                                </div>
+                            {/* ACTIONS GRID */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <button
+                                    onClick={() => handleFreezeToggle(activeCard)} // Logic fix
+                                    disabled={isActionProcessing}
+                                    className={`p-4 rounded-2xl border transition-all flex flex-col items-center justify-center gap-2 group ${activeCard.isFrozen
+                                        ? (isDark ? 'bg-brand-500/20 border-brand-500 text-brand-400' : 'bg-slate-900 text-white border-slate-900') // Active State (Frozen) - Inverted for emphasis
+                                        : (isDark ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:shadow-md')
+                                        }`}
+                                >
+                                    {activeCard.isFrozen ? <Unlock size={24} /> : <Lock size={24} />}
+                                    <span className="font-bold text-sm">{activeCard.isFrozen ? 'Unfreeze' : 'Freeze'}</span>
+                                </button>
 
-                                <div className="grid grid-cols-2 gap-3">
-                                    <button
-                                        onClick={() => handleFreezeToggle(activeCard)}
-                                        disabled={activeCard.status === 'CANCELED' || isActionProcessing}
-                                        className={`p-4 rounded-xl border flex flex-col items-center gap-2 font-bold text-xs transition-all ${activeCard.status === 'FROZEN' ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-300 disabled:opacity-50'}`}
-                                    >
-                                        <Snowflake size={20} className={activeCard.status === 'FROZEN' ? 'text-blue-500' : 'text-slate-400'} />
-                                        {isActionProcessing ? '...' : (activeCard.status === 'FROZEN' ? 'Unfreeze' : 'Freeze')}
-                                    </button>
+                                <button
+                                    onClick={activeCard.isFrozen ? null : handleOpenSecureView}
+                                    disabled={activeCard.isFrozen || isActionProcessing}
+                                    className={`p-4 rounded-2xl border transition-all flex flex-col items-center justify-center gap-2 group ${isDark ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 disabled:opacity-50' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:shadow-md disabled:bg-slate-50 disabled:text-slate-300'}`}
+                                >
+                                    <Eye size={24} className={isDark ? 'group-hover:text-brand-400' : 'group-hover:text-slate-900'} />
+                                    <span className="font-bold text-sm">Details</span>
+                                </button>
 
-                                    <button
-                                        onClick={handleOpenSecureView}
-                                        disabled={isActionProcessing}
-                                        className="p-4 bg-white rounded-xl border border-slate-100 hover:border-slate-300 transition-all flex flex-col items-center gap-2 font-bold text-xs text-slate-600 disabled:opacity-50"
-                                    >
-                                        <Eye size={20} className="text-slate-400" />
-                                        Show Details
-                                    </button>
+                                <button
+                                    onClick={activeCard.isFrozen ? null : () => setIsLimitModalOpen(true)}
+                                    disabled={activeCard.isFrozen || isActionProcessing}
+                                    className={`p-4 rounded-2xl border transition-all flex flex-col items-center justify-center gap-2 group ${isDark ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 disabled:opacity-50' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:shadow-md disabled:bg-slate-50 disabled:text-slate-300'}`}
+                                >
+                                    <Sliders size={24} className={isDark ? 'group-hover:text-brand-400' : 'group-hover:text-slate-900'} />
+                                    <span className="font-bold text-sm">Limits</span>
+                                </button>
 
-                                    <button
-                                        onClick={() => setIsLimitModalOpen(true)}
-                                        disabled={activeCard.status === 'CANCELED' || activeCard.status === 'FROZEN' || isActionProcessing}
-                                        className="p-4 bg-white rounded-xl border border-slate-100 hover:border-slate-300 transition-all flex flex-col items-center gap-2 font-bold text-xs text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        <Activity size={20} className="text-slate-400" />
-                                        Limits
-                                    </button>
-
-                                    <button
-                                        onClick={handleCancelCard}
-                                        disabled={activeCard.status === 'CANCELED' || isActionProcessing}
-                                        className="p-4 bg-white rounded-xl border border-slate-100 hover:bg-red-50 hover:border-red-100 hover:text-red-600 transition-all flex flex-col items-center gap-2 font-bold text-xs text-slate-600 disabled:opacity-30 disabled:border-slate-50"
-                                    >
-                                        <Trash2 size={20} className="text-slate-400" />
-                                        {isActionProcessing ? '...' : 'Cancel'}
-                                    </button>
-                                </div>
+                                <button
+                                    onClick={handleCancelCard}
+                                    disabled={isActionProcessing} // You can cancel a frozen card
+                                    className={`p-4 rounded-2xl border transition-all flex flex-col items-center justify-center gap-2 group ${isDark ? 'bg-slate-800 border-slate-700 text-red-500 hover:bg-red-500/10 hover:border-red-500/50' : 'bg-white border-slate-200 text-red-500 hover:bg-red-50 hover:border-red-200'}`}
+                                >
+                                    <Trash2 size={24} />
+                                    <span className="font-bold text-sm">Cancel</span>
+                                </button>
                             </div>
                         </div>
 
-                        {/* --- RIGHT: RECENT TRANSACTIONS --- */}
-                        <div className="lg:col-span-12 xl:col-span-7 space-y-6">
-                            <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden flex flex-col min-h-[500px]">
-                                <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center font-bold text-xs">TX</div>
-                                        <h3 className="font-bold text-slate-900">Recent Activity</h3>
-                                    </div>
-                                    <Clock size={18} className="text-slate-300" />
-                                </div>
-
-                                <div className="flex-1 overflow-y-auto max-h-[600px] p-6">
-                                    {isTxLoading ? (
-                                        <div className="flex flex-col items-center justify-center h-full text-slate-400 animate-pulse">
-                                            <Activity size={32} className="mb-2" />
-                                            <p className="text-sm font-medium tracking-wide">Syncing Transactions...</p>
-                                        </div>
-                                    ) : transactions.length > 0 ? (
-                                        <div className="space-y-6">
-                                            {transactions.map((tx, idx) => {
-                                                if (!tx) return null;
-                                                const isOutcome = tx.senderAccountNumber === activeCard?.accountNumber;
-                                                return (
-                                                    <div key={tx.id} className="flex items-center justify-between group">
-                                                        <div className="flex items-center gap-4">
-                                                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-sm transition-transform group-hover:scale-105 ${isOutcome ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}`}>
-                                                                {isOutcome ? <ArrowUpRight size={20} /> : <ArrowDownLeft size={20} />}
-                                                            </div>
-                                                            <div>
-                                                                <p className="font-bold text-slate-900 text-sm">{tx.receiverAccountNumber === activeCard.accountNumber ? 'Deposit' : tx.receiverAccountNumber}</p>
-                                                                <div className="flex items-center gap-2 mt-0.5">
-                                                                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{tx.category}</span>
-                                                                    <span className="w-1 h-1 bg-slate-200 rounded-full" />
-                                                                    <span className="text-[10px] font-medium text-slate-400">{new Date(tx.timestamp).toLocaleDateString()}</span>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div className={`text-right font-black ${isOutcome ? 'text-slate-900' : 'text-emerald-600'}`}>
-                                                            {isOutcome ? '-' : '+'}{formatCurrency(tx.amount)}
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : (
-                                        <div className="flex flex-col items-center justify-center h-full text-slate-300 py-20">
-                                            <Info size={40} className="mb-3 opacity-20" />
-                                            <p className="text-sm font-bold tracking-widest uppercase">No transactions yet</p>
-                                        </div>
-                                    )}
+                        {/* RIGHT COLUMN: Transactions */}
+                        <div className={`lg:col-span-12 xl:col-span-7 rounded-[2.5rem] p-8 min-h-[500px] flex flex-col shadow-sm border transaction-panel ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100'}`}>
+                            <div className="flex justify-between items-center mb-8">
+                                <h3 className={`font-bold text-xl flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                    <Activity size={20} className={isDark ? 'text-brand-400' : 'text-slate-400'} /> Card Activity
+                                </h3>
+                                {/* Limit Display Badge */}
+                                <div className={`px-3 py-1 rounded-full text-xs font-bold border ${isDark ? 'bg-slate-700 text-slate-300 border-slate-600' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
+                                    Limit: {formatCurrency(activeCard.limit)}
                                 </div>
                             </div>
 
-                            {/* --- INACTIVE CARDS LIST --- */}
-                            {inactiveCards.length > 0 && (
-                                <div className="bg-white rounded-[2rem] shadow-sm border border-slate-100 overflow-hidden flex flex-col mt-6">
-                                    <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 bg-slate-200 text-slate-500 rounded-xl flex items-center justify-center font-bold text-xs">
-                                                <Lock size={18} />
+                            <div className="flex-1 overflow-y-auto pr-2 space-y-4 custom-scrollbar">
+                                {isTxLoading ? (
+                                    <div className="space-y-4">
+                                        {[1, 2, 3].map(i => (
+                                            <div key={i} className={`h-20 rounded-2xl animate-pulse ${isDark ? 'bg-slate-700' : 'bg-slate-50'}`}></div>
+                                        ))}
+                                    </div>
+                                ) : transactions.length === 0 ? (
+                                    <div className={`flex flex-col items-center justify-center h-64 text-center ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                                        <ShoppingCart size={48} className={`mb-4 ${isDark ? 'text-slate-700' : 'text-slate-100'}`} />
+                                        <p>No transactions yet.</p>
+                                    </div>
+                                ) : (
+                                    transactions.map(tx => (
+                                        <div key={tx.id} className={`flex items-center justify-between p-4 rounded-2xl transition-all group ${isDark ? 'hover:bg-slate-700/50' : 'hover:bg-slate-50'}`}>
+                                            <div className="flex items-center gap-4">
+                                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${isDark ? 'bg-slate-700 text-slate-300 group-hover:bg-brand-500/20 group-hover:text-brand-400' : 'bg-slate-100 text-slate-500 group-hover:bg-brand-50 group-hover:text-brand-600'}`}>
+                                                    <ShoppingBag size={20} />
+                                                </div>
+                                                <div>
+                                                    <p className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{tx.category || 'Purchase'}</p>
+                                                    <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>{new Date(tx.timestamp).toLocaleDateString()} • {new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                                                </div>
                                             </div>
-                                            <h3 className="font-bold text-slate-900">Inactive Cards</h3>
+                                            <span className={`font-bold font-mono ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>{formatCurrency(tx.amount)}</span>
                                         </div>
-                                        <span className="text-[10px] font-black bg-slate-200 text-slate-500 px-2 py-1 rounded-full uppercase tracking-tighter">History</span>
-                                    </div>
-                                    <div className="p-6 overflow-x-auto">
-                                        <table className="w-full text-left text-sm">
-                                            <thead>
-                                                <tr className="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-50">
-                                                    <th className="pb-3 pl-2">Card Number</th>
-                                                    <th className="pb-3">Expiry</th>
-                                                    <th className="pb-3">Status</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-slate-50">
-                                                {inactiveCards.map(card => (
-                                                    <tr key={card.id} className="group hover:bg-slate-50/50 transition-colors">
-                                                        <td className="py-4 pl-2 font-mono text-slate-600 font-medium">
-                                                            {formatCardNumberWithDashes(card.cardNumber)}
-                                                        </td>
-                                                        <td className="py-4 text-slate-500 font-medium">
-                                                            {card.expiryDate}
-                                                        </td>
-                                                        <td className="py-4">
-                                                            <span className={`inline-block px-2 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider ${card.status === 'CANCELED' ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500'}`}>
-                                                                {card.status}
-                                                            </span>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            )}
+                                    ))
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}
@@ -541,161 +461,165 @@ const Cards = () => {
 
             {/* --- MODALS --- */}
 
-            {/* ORDER CARD MODAL */}
+            {/* ADD CARD MODAL */}
             {isAddModalOpen && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-[2.5rem] w-full max-w-lg p-10 shadow-3xl animate-fade-in-up relative overflow-hidden">
-                        <div className="absolute top-0 right-0 p-12 bg-slate-50 rounded-bl-[100px] -z-10 opacity-50"></div>
-                        <button onClick={resetAddModal} className="absolute top-8 right-8 p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"><X size={24} /></button>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                    <div className={`rounded-[2.5rem] w-full max-w-lg p-8 shadow-2xl animate-fade-in-up relative overflow-hidden ${isDark ? 'bg-slate-800 text-white' : 'bg-white text-slate-900'}`}>
+                        <button onClick={resetAddModal} className={`absolute top-6 right-6 p-2 rounded-full transition-colors ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-700' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}>
+                            <X size={24} />
+                        </button>
 
-                        <div className="flex items-center gap-4 mb-10">
-                            <div className="w-12 h-12 bg-slate-900 text-white rounded-2xl flex items-center justify-center"><Plus size={24} /></div>
-                            <div>
-                                <h2 className="text-2xl font-black text-slate-900">Custom Order</h2>
-                                <p className="text-sm text-slate-500 font-medium">Step {step} of 3</p>
-                            </div>
+                        <div className="mb-8">
+                            <h2 className="text-2xl font-bold">New Card</h2>
+                            <p className={`${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Physical or Digital. Always Secure.</p>
                         </div>
 
                         {step === 1 && (
-                            <div className="space-y-8 animate-fade-in">
-                                <div className="space-y-4">
-                                    <label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Select Provider</label>
-                                    <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-6 animate-fade-in">
+                                <div>
+                                    <label className={`block text-xs font-bold uppercase tracking-widest mb-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Select Provider</label>
+                                    <div className="grid grid-cols-2 gap-3">
                                         {['VISA', 'MASTERCARD', 'AMEX', 'DINERS'].map(p => (
                                             <button
-                                                key={p} onClick={() => setSelectedProvider(p)}
-                                                className={`p-6 rounded-[2rem] border-2 transition-all group relative overflow-hidden ${selectedProvider === p ? 'border-slate-900 bg-slate-900 text-white shadow-xl scale-[1.02]' : 'border-slate-100 hover:border-slate-200 text-slate-500'}`}
+                                                key={p}
+                                                onClick={() => setSelectedProvider(p)}
+                                                className={`p-4 rounded-xl border-2 font-bold transition-all ${selectedProvider === p
+                                                    ? (isDark ? 'border-brand-500 bg-brand-500/10 text-brand-400' : 'border-slate-900 bg-slate-900 text-white')
+                                                    : (isDark ? 'border-slate-700 bg-slate-800 text-slate-400 hover:border-slate-600' : 'border-slate-100 bg-white text-slate-400 hover:border-slate-200')}`}
                                             >
-                                                <CreditCard size={32} className={`mb-4 transition-transform group-hover:scale-110 ${selectedProvider === p ? 'text-white' : 'text-slate-300'}`} />
-                                                <div className="font-bold text-sm tracking-widest uppercase">{p}</div>
-                                                {selectedProvider === p && <CheckCircle size={18} className="absolute top-4 right-4 text-white" />}
+                                                {p}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
-                                <button onClick={() => setStep(2)} className="w-full py-5 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:translate-y-[-2px] active:translate-y-0 transition-all tracking-[0.2em] uppercase text-sm">Next Step</button>
+                                <button
+                                    onClick={() => setStep(2)}
+                                    className={`w-full py-4 font-bold rounded-xl transition-all shadow-lg hover:translate-y-[-2px] mt-4 ${isDark ? 'bg-white text-slate-900 hover:bg-slate-100' : 'bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/20'}`}
+                                >
+                                    Continue
+                                </button>
                             </div>
                         )}
 
                         {step === 2 && (
-                            <div className="space-y-8 animate-fade-in">
-                                <div className="space-y-4">
-                                    <label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Delivery Method</label>
-                                    <div className="grid grid-cols-1 gap-3">
-                                        <button onClick={() => setShippingType('HOME')} className={`p-5 rounded-2xl border-2 text-left flex items-center gap-5 transition-all ${shippingType === 'HOME' ? 'border-slate-900 bg-slate-50' : 'border-slate-100'}`}>
-                                            <div className={`p-4 rounded-xl ${shippingType === 'HOME' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400'}`}><Truck size={24} /></div>
-                                            <div><p className="font-black text-slate-900 text-sm uppercase tracking-wide">Ship to Home</p><p className="text-xs text-slate-500 mt-0.5 font-medium">3-5 business days delivery</p></div>
+                            <div className="space-y-6 animate-fade-in">
+                                <div>
+                                    <label className={`block text-xs font-bold uppercase tracking-widest mb-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Delivery Method</label>
+                                    <div className="flex gap-3">
+                                        <button onClick={() => setShippingType('HOME')} className={`flex-1 p-4 rounded-xl border-2 font-bold text-sm transition-all ${shippingType === 'HOME' ? (isDark ? 'border-brand-500 bg-brand-500/10 text-brand-400' : 'border-slate-900 bg-slate-900 text-white') : (isDark ? 'border-slate-700 bg-slate-800 text-slate-400' : 'border-slate-100 text-slate-400')}`}>
+                                            Physical Card
                                         </button>
-                                        <button onClick={() => setShippingType('BRANCH')} className={`p-5 rounded-2xl border-2 text-left flex items-center gap-5 transition-all ${shippingType === 'BRANCH' ? 'border-slate-900 bg-slate-50' : 'border-slate-100'}`}>
-                                            <div className={`p-4 rounded-xl ${shippingType === 'BRANCH' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400'}`}><Store size={24} /></div>
-                                            <div><p className="font-black text-slate-900 text-sm uppercase tracking-wide">Branch Pickup</p><p className="text-xs text-slate-500 mt-0.5 font-medium">Ready in 24 hours at city center</p></div>
+                                        <button onClick={() => setShippingType('DIGITAL')} className={`flex-1 p-4 rounded-xl border-2 font-bold text-sm transition-all ${shippingType === 'DIGITAL' ? (isDark ? 'border-brand-500 bg-brand-500/10 text-brand-400' : 'border-slate-900 bg-slate-900 text-white') : (isDark ? 'border-slate-700 bg-slate-800 text-slate-400' : 'border-slate-100 text-slate-400')}`}>
+                                            Virtual Only
                                         </button>
                                     </div>
                                 </div>
+
                                 {shippingType === 'HOME' && (
-                                    <div className="space-y-3">
-                                        <label className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Shipping Address</label>
-                                        <input value={address} onChange={(e) => setAddress(e.target.value)} className="w-full p-5 bg-slate-50 border border-slate-100 rounded-2xl font-bold text-slate-900 focus:ring-2 focus:ring-slate-900 outline-none" placeholder="Street, City, Zip" />
+                                    <div>
+                                        <label className={`block text-xs font-bold uppercase tracking-widest mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Confirmed Address</label>
+                                        <textarea
+                                            readOnly
+                                            className={`w-full p-4 border rounded-xl font-medium outline-none resize-none h-24 ${isDark ? 'bg-slate-700 border-slate-600 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'}`}
+                                            value={address || 'No address on file.'}
+                                        ></textarea>
+                                        <p className="text-[10px] text-amber-500 mt-2 font-bold flex items-center gap-1">
+                                            <AlertTriangle size={12} /> Contact support to update address
+                                        </p>
                                     </div>
                                 )}
-                                <div className="space-y-3 pt-6">
-                                    <button onClick={() => setStep(3)} disabled={shippingType === 'HOME' && !address} className="w-full py-5 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:translate-y-[-2px] active:translate-y-0 transition-all tracking-[0.2em] uppercase text-sm disabled:opacity-30">Review Order</button>
-                                    <button onClick={() => setStep(1)} className="w-full py-5 text-slate-400 font-bold hover:text-slate-600 transition-all text-xs tracking-widest">BACK</button>
-                                </div>
-                            </div>
-                        )}
 
-                        {step === 3 && (
-                            <div className="text-center space-y-8 animate-fade-in">
-                                <div className="w-24 h-24 bg-slate-900 text-white rounded-3xl flex items-center justify-center mx-auto shadow-2xl rotate-12 transition-transform hover:rotate-0"><CheckCircle size={48} /></div>
-                                <div>
-                                    <h2 className="text-2xl font-black text-slate-900 uppercase">Confirm Order</h2>
-                                    <p className="text-slate-500 mt-2 font-medium">Ordering a premium <span className="font-black text-slate-900 underline">{selectedProvider}</span> card.</p>
-                                </div>
-                                <div className="p-8 bg-slate-50 rounded-3xl text-left border border-slate-100 relative overflow-hidden">
-                                    <div className="relative z-10 flex justify-between items-center">
-                                        <div>
-                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Destination</p>
-                                            <p className="text-sm font-black text-slate-900 uppercase">{shippingType === 'HOME' ? address : 'Main Branch'}</p>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1">Charge</p>
-                                            <p className="text-sm font-black text-emerald-600 uppercase">FREE</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="space-y-3 pt-6">
-                                    <button onClick={handleCreateCard} disabled={isProcessing} className="w-full py-5 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:translate-y-[-2px] active:translate-y-0 transition-all tracking-[0.2em] uppercase text-sm disabled:opacity-50">{isProcessing ? 'Processing...' : 'Place Order'}</button>
-                                    <button onClick={() => setStep(2)} className="w-full py-5 text-slate-400 font-bold hover:text-slate-600 transition-all text-xs tracking-widest">BACK</button>
-                                </div>
+                                <button
+                                    onClick={handleCreateCard}
+                                    disabled={isProcessing}
+                                    className={`w-full py-4 font-bold rounded-xl transition-all shadow-lg active:scale-[0.98] ${isDark ? 'bg-brand-600 text-white hover:bg-brand-500' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-600/20'}`}
+                                >
+                                    {isProcessing ? 'Processing...' : 'Confirm Order'}
+                                </button>
                             </div>
                         )}
                     </div>
                 </div>
             )}
 
-            {/* DETAILS MODAL (SECURE VIEWER) */}
-            {isDetailModalOpen && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-[2.5rem] w-full max-w-sm p-10 shadow-3xl text-center relative">
-                        <button onClick={handleCloseSecureView} className="absolute top-6 right-6 text-slate-300 hover:text-slate-900 transition-colors"><X size={24} /></button>
-                        <div className="w-20 h-20 bg-slate-50 text-slate-900 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-sm border border-slate-100"><ShieldCheck size={36} /></div>
-                        <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-2">Secure Viewer</h3>
-                        <p className="text-xs text-slate-400 font-bold uppercase tracking-widest mb-8">Accessing sensitive details</p>
+            {/* DETAILS MODAL (SECURE VIEW) */}
+            {isDetailModalOpen && activeCard && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+                    <div className={`rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl animate-fade-in-up relative ${isDark ? 'bg-slate-900 text-white border border-slate-700' : 'bg-white text-slate-900'}`}>
+                        <button onClick={handleCloseSecureView} className={`absolute top-6 right-6 p-2 rounded-full transition-colors ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'}`}>
+                            <X size={24} />
+                        </button>
 
-                        <div className="space-y-3 mb-8">
-                            <button onClick={() => showNumber ? setShowNumber(false) : handleInitiateReveal('NUMBER')} className={`w-full py-4 rounded-xl border-2 font-bold text-xs uppercase tracking-widest transition-all ${showNumber ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-300'}`}>
-                                {showNumber ? 'Hide Card Number' : 'Reveal Card Number'}
-                            </button>
-                            <button onClick={() => showPIN ? setShowPIN(false) : handleInitiateReveal('PIN')} className={`w-full py-4 rounded-xl border-2 font-bold text-xs uppercase tracking-widest transition-all ${showPIN ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-100 text-slate-600 hover:border-slate-300'}`}>
-                                {showPIN ? 'Hide PIN Code' : 'Reveal PIN Code'}
-                            </button>
+                        <div className="text-center mb-8">
+                            <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${isDark ? 'bg-slate-800 text-brand-400' : 'bg-slate-100 text-slate-600'}`}>
+                                <ShieldCheck size={32} />
+                            </div>
+                            <h2 className="text-2xl font-bold">Secure Details</h2>
+                            <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Do not share this screen.</p>
                         </div>
 
-                        {(showNumber || showPIN) && (
-                            <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 space-y-6 animate-fade-in text-left">
-                                {showNumber && (
-                                    <div className="space-y-4 text-center">
-                                        <div>
-                                            <p className="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">Card Number</p>
-                                            <p className="text-sm font-black text-slate-900 font-mono tracking-widest">{activeCard.cardNumber.match(/.{1,4}/g).join(' ')}</p>
-                                        </div>
-                                        {activeCard.cvv && (
-                                            <div>
-                                                <p className="text-[10px] font-black text-slate-400 uppercase mb-1 tracking-widest">CVV Security Code</p>
-                                                <p className="text-sm font-black text-slate-900 font-mono tracking-[0.5em]">{activeCard.cvv}</p>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                                {showPIN && (
-                                    <div className={`${showNumber ? 'pt-6 border-t border-slate-200' : ''}`}>
-                                        <p className="text-xs font-black text-slate-900 uppercase mb-2 tracking-widest text-center">PIN Card</p>
-                                        <p className="text-sm font-black text-slate-900 font-mono tracking-[0.5em] text-center w-full mx-auto mr-[-0.5em]">{activeCard.pin}</p>
-
-                                    </div>
-                                )}
+                        <div className="space-y-6">
+                            {/* Full Card Number */}
+                            <div className={`p-5 rounded-2xl flex justify-between items-center ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-slate-50 border border-slate-100'}`}>
+                                <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Card Number</p>
+                                    <p className={`font-mono text-lg font-bold tracking-wider ${showNumber ? (isDark ? 'text-white' : 'text-slate-900') : 'text-slate-400 blur-sm select-none'}`}>
+                                        {showNumber ? formatCardNumberWithDashes(activeCard.cardNumber) : '•••• •••• •••• ••••'}
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => showNumber ? setShowNumber(false) : handleInitiateReveal('NUMBER')}
+                                    className={`p-2 rounded-xl transition-all ${showNumber ? (isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-600') : (isDark ? 'bg-brand-500/10 text-brand-400 hover:bg-brand-500/20' : 'bg-white shadow-sm text-brand-600 hover:text-brand-700')}`}
+                                >
+                                    {showNumber ? <EyeOff size={20} /> : <Eye size={20} />}
+                                </button>
                             </div>
-                        )}
+
+                            <div className="grid grid-cols-2 gap-4">
+                                {/* CVV */}
+                                <div className={`p-5 rounded-2xl ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-slate-50 border border-slate-100'}`}>
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">CVV</p>
+                                    <p className={`font-mono text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{activeCard.cvv}</p>
+                                </div>
+                                {/* PIN */}
+                                <div className={`p-5 rounded-2xl flex justify-between items-center ${isDark ? 'bg-slate-800 border border-slate-700' : 'bg-slate-50 border border-slate-100'}`}>
+                                    <div>
+                                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">PIN</p>
+                                        <p className={`font-mono text-xl font-bold ${showPIN ? (isDark ? 'text-white' : 'text-slate-900') : 'text-slate-400 blur-sm select-none'}`}>
+                                            {showPIN ? activeCard.pinCode : '••••'}
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => showPIN ? setShowPIN(false) : handleInitiateReveal('PIN')}
+                                        className={`p-2 rounded-xl transition-all ${showPIN ? (isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-600') : (isDark ? 'bg-brand-500/10 text-brand-400 hover:bg-brand-500/20' : 'bg-white shadow-sm text-brand-600 hover:text-brand-700')}`}
+                                    >
+                                        {showPIN ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className={`mt-8 pt-6 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                            <p className="text-xs text-center text-slate-400 flex items-center justify-center gap-2">
+                                <Lock size={12} /> Encrypted End-to-End
+                            </p>
+                        </div>
                     </div>
                 </div>
             )}
 
-            {/* CONFIRMATION MODAL */}
+            {/* CONFIRM REVEAL MODAL */}
             {isConfirmModalOpen && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[120] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-[2.5rem] w-full max-w-sm p-10 shadow-3xl text-center">
-                        <div className="w-16 h-16 bg-red-50 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-6 animate-pulse"><Lock size={32} /></div>
-                        <h3 className="text-xl font-black text-slate-900 uppercase mb-2">
-                            {pendingRevealType === 'NUMBER' ? 'Reveal Card Number & CVV?' : 'Reveal PIN Code?'}
-                        </h3>
-                        <p className="text-sm text-slate-500 font-medium mb-8">
-                            Ensure no one is looking at your screen. Viewing {pendingRevealType === 'NUMBER' ? 'card details' : 'the PIN'} is a major security risk if done in public.
-                        </p>
-                        <div className="flex flex-col gap-3">
-                            <button onClick={confirmReveal} className="w-full py-4 bg-slate-900 text-white font-black rounded-xl uppercase text-xs tracking-widest shadow-xl">Confirm & Show</button>
-                            <button onClick={() => { setIsConfirmModalOpen(false); setPendingRevealType(null); }} className="w-full py-4 text-slate-400 font-bold text-xs uppercase tracking-widest">Cancel</button>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
+                    <div className={`rounded-[2rem] w-full max-w-sm p-6 shadow-2xl animate-fade-in-up text-center ${isDark ? 'bg-slate-800 text-white' : 'bg-white text-slate-900'}`}>
+                        <div className={`w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4 ${isDark ? 'bg-amber-500/20 text-amber-500' : 'bg-amber-50 text-amber-500'}`}>
+                            <AlertTriangle size={28} />
+                        </div>
+                        <h3 className="text-lg font-bold">Reveal Sensitive Info?</h3>
+                        <p className={`text-sm mt-1 mb-6 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Ensure no one is watching.</p>
+                        <div className="flex gap-3">
+                            <button onClick={() => setIsConfirmModalOpen(false)} className={`flex-1 py-3 font-bold rounded-xl transition-colors ${isDark ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>Cancel</button>
+                            <button onClick={confirmReveal} className={`flex-1 py-3 font-bold rounded-xl text-white transition-colors ${isDark ? 'bg-white text-slate-900 hover:bg-slate-200' : 'bg-slate-900 hover:bg-slate-800'}`}>Reveal</button>
                         </div>
                     </div>
                 </div>
@@ -703,33 +627,38 @@ const Cards = () => {
 
             {/* LIMIT MODAL */}
             {isLimitModalOpen && (
-                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-                    <div className="bg-white rounded-[2.5rem] w-full max-w-sm p-10 shadow-3xl animate-fade-in-up">
-                        <div className="flex justify-between items-start mb-8">
-                            <div>
-                                <h3 className="text-xl font-black text-slate-900 uppercase">Change Limit</h3>
-                                <p className="text-xs text-slate-500 font-medium mt-1">Updates in real-time</p>
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                    <div className={`rounded-[2.5rem] w-full max-w-sm p-8 shadow-2xl animate-fade-in-up relative overflow-hidden text-center ${isDark ? 'bg-slate-800 text-white' : 'bg-white text-slate-900'}`}>
+                        <button
+                            onClick={() => setIsLimitModalOpen(false)}
+                            className={`absolute top-6 right-6 p-2 rounded-full transition-colors ${isDark ? 'text-slate-400 hover:text-white hover:bg-slate-700' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'}`}
+                        >
+                            <X size={24} />
+                        </button>
+                        <h2 className="text-2xl font-bold mb-6">Update Limit</h2>
+                        <form onSubmit={handleUpdateLimit}>
+                            <div className="mb-6">
+                                <label className={`block text-xs font-bold uppercase tracking-widest mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>New Monthly Limit</label>
+                                <input
+                                    type="number"
+                                    autoFocus
+                                    className={`w-full p-4 text-center text-2xl font-bold border rounded-2xl outline-none focus:ring-2 ${isDark ? 'bg-slate-700 border-slate-600 text-white focus:ring-brand-500' : 'bg-slate-50 border-slate-200 focus:ring-slate-900'}`}
+                                    placeholder="5000"
+                                    value={newLimit}
+                                    onChange={(e) => setNewLimit(e.target.value)}
+                                />
                             </div>
-                            <button onClick={() => setIsLimitModalOpen(false)} className="p-2 text-slate-300 hover:text-slate-900 transition-colors"><X size={20} /></button>
-                        </div>
-                        <div className="space-y-6">
-                            <div className="space-y-3">
-                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">New Monthly Limit</label>
-                                <div className="relative">
-                                    <span className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-black">$</span>
-                                    <input
-                                        type="number" value={newLimit} onChange={(e) => setNewLimit(e.target.value)}
-                                        className="w-full p-5 pl-10 bg-slate-50 border border-slate-100 rounded-2xl font-black text-xl text-slate-900 focus:ring-2 focus:ring-slate-900 outline-none"
-                                        placeholder="0.00"
-                                    />
-                                </div>
-                            </div>
-                            <button onClick={handleUpdateLimit} className="w-full py-5 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:translate-y-[-2px] tracking-[0.2em] uppercase text-xs">Update Limit</button>
-                        </div>
+                            <button
+                                type="submit"
+                                disabled={!newLimit}
+                                className={`w-full py-4 font-bold rounded-xl transition-all ${isDark ? 'bg-white text-slate-900 hover:bg-slate-100' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+                            >
+                                Save Changes
+                            </button>
+                        </form>
                     </div>
                 </div>
             )}
-
         </div>
     );
 };
