@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bank_transactions")
+@SuppressWarnings("null")
 public class Transaction {
 
     @Id

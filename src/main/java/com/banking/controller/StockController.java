@@ -21,4 +21,14 @@ public class StockController {
     public ResponseEntity<List<Map<String, Object>>> getMarketSnapshot() {
         return ResponseEntity.ok(stockService.getTopStocks());
     }
+
+    @GetMapping("/price/{symbol}")
+    public ResponseEntity<Map<String, Object>> getStockPrice(@PathVariable String symbol) {
+        try {
+            Double price = stockService.getPrice(symbol);
+            return ResponseEntity.ok(Map.of("symbol", symbol.toUpperCase(), "price", price));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 }

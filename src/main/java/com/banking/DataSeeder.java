@@ -97,6 +97,25 @@ public class DataSeeder implements CommandLineRunner {
             // Removed outdated card update logic to ensure clean state
             // updateUserCards("user@bank.com");
 
+            // Seed Investment Account for user@bank.com
+            User user = userRepository.findByEmail("user@bank.com").orElse(null);
+            if (user != null) {
+                if (accountRepository.findByUserId(user.getId()).stream()
+                        .noneMatch(a -> "INVESTMENT".equals(a.getType().name()))) {
+                    Account investmentAccount = Account.builder()
+                            .accountNumber("INV-" + System.currentTimeMillis())
+                            .name("Investment Portfolio")
+                            .type(com.banking.model.AccountType.INVESTMENT)
+                            .balance(new BigDecimal("5000.00"))
+                            .user(user)
+                            .isFrozen(false)
+                            .currency("USD")
+                            .build();
+                    accountRepository.save(investmentAccount);
+                    System.out.println("Seeded Investment Account for user@bank.com");
+                }
+            }
+
             System.out.println("Initial Data Seeding Completed.");
         }
     }

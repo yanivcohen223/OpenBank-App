@@ -1,46 +1,50 @@
 package com.banking.service;
 
+import com.banking.model.User;
+import com.banking.repository.UserRepository;
 import dev.langchain4j.agent.tool.Tool;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import com.banking.repository.AccountRepository;
-import com.banking.model.Account;
-import java.util.List;
+
+import java.util.Map;
 
 @Component
 public class InvestmentTools {
 
+    private final PortfolioService portfolioService;
     private final StockService stockService;
-    private final AccountRepository accountRepository;
+    private final UserRepository userRepository;
 
-    public InvestmentTools(StockService stockService, AccountRepository accountRepository) {
+    public InvestmentTools(PortfolioService portfolioService, StockService stockService,
+            UserRepository userRepository) {
+        this.portfolioService = portfolioService;
         this.stockService = stockService;
-        this.accountRepository = accountRepository;
+        this.userRepository = userRepository;
     }
 
-    @Tool("Fetches real-time market data for major indices and stocks like SPY, QQQ, AAPL")
-    public String getMarketData() {
-        System.out.println("AI Agent calling tool: getMarketData()");
-        return stockService.getTopMarketTrends();
+    @Tool("Get the current user's portfolio summary, including assets, total value, and cash balance.")
+    public String getPortfolioSummary() {
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth == null || !auth.isAuthenticated()) {
+                return "User is not authenticated.";
+            }
+            String email = auth.getName();
+            User user = userRepository.findByEmail(email).orElse(null);
+            if (user == null) {
+                return "User not found.";
+            }
+
+            Map<String, Object> summary = portfolioService.getPortfolioSummary(user.getId());
+            return summary.toString(); // Map.toString() gives {key=value, ...} which is readable enough for LLM
+        } catch (Exception e) {
+            return "Error fetching portfolio: " + e.getMessage();
+        }
     }
 
-    @Tool("Fetches the current price of a specific stock ticker (e.g., AAPL, TSLA)")
+    @Tool("Get the current stock price for a given ticker symbol (e.g., AAPL, BTC, ETH).")
     public String getStockPrice(String ticker) {
-        System.out.println("AI Agent calling tool: getStockPrice(" + ticker + ")");
         return stockService.getStockPrice(ticker);
-    }
-
-    @Tool("Fetches the account balance for a specific user ID")
-    public String getUserBalance(Long userId) {
-        List<Account> accounts = accountRepository.findByUserId(userId);
-        if (accounts.isEmpty()) {
-            return "User has no accounts.";
-        }
-        // Assuming primary account or summing them up. For simplicity, just listing
-        // them.
-        StringBuilder sb = new StringBuilder();
-        for (Account acc : accounts) {
-            sb.append(acc.getType()).append(": $").append(acc.getBalance()).append("; ");
-        }
-        return sb.toString();
     }
 }
