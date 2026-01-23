@@ -102,15 +102,26 @@ const AiChat = ({ isOpen, onClose, onMinimize, selectedAsset, privacyMode }) => 
         scrollToBottom();
     }, [messages, isOpen]);
 
-    const smartPrompts = selectedAsset ? [
-        `Analyze ${selectedAsset.symbol}`,
-        `Risk check for ${selectedAsset.symbol}`,
-        `Forecast ${selectedAsset.symbol}`
-    ] : [
-        "Portfolio Health Check",
-        "Market Sentiment",
-        "High-Risk Assets"
-    ];
+    // Enhanced Suggestion Engine
+    const smartPrompts = React.useMemo(() => {
+        const basePrompts = [
+            "How balanced is my current portfolio?",
+            "What is my total exposure to the Tech sector?",
+            "Analyze my portfolio's volatility compared to the S&P 500",
+            "What are the top market movers today?",
+            "Summarize today's NASDAQ session"
+        ];
+
+        if (selectedAsset) {
+            return [
+                `Analyze ${selectedAsset.symbol} vs Market`,
+                `What is the sentiment for ${selectedAsset.symbol}?`,
+                ...basePrompts
+            ];
+        }
+
+        return basePrompts;
+    }, [selectedAsset]);
 
     const handleSend = async (textOverride) => {
         const textToSend = typeof textOverride === 'string' ? textOverride : input;
@@ -251,8 +262,8 @@ const AiChat = ({ isOpen, onClose, onMinimize, selectedAsset, privacyMode }) => 
                                                     key={session.id}
                                                     onClick={() => switchSession(session.id)}
                                                     className={`w-full text-left p-3 rounded-lg text-sm transition-all border ${currentSessionId === session.id
-                                                            ? (isDark ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg' : 'bg-white border-indigo-100 text-indigo-900 shadow-sm')
-                                                            : (isDark ? 'border-transparent text-slate-400 hover:bg-slate-700' : 'border-transparent text-slate-600 hover:bg-slate-200')
+                                                        ? (isDark ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg' : 'bg-white border-indigo-100 text-indigo-900 shadow-sm')
+                                                        : (isDark ? 'border-transparent text-slate-400 hover:bg-slate-700' : 'border-transparent text-slate-600 hover:bg-slate-200')
                                                         }`}
                                                 >
                                                     <p className="font-bold truncate">{session.title}</p>
@@ -276,18 +287,18 @@ const AiChat = ({ isOpen, onClose, onMinimize, selectedAsset, privacyMode }) => 
                                         className={`flex gap-3 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
                                     >
                                         <div className={`w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center mt-1 shadow-sm ${msg.sender === 'user'
-                                                ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white'
-                                                : 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white'
+                                            ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white'
+                                            : 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white'
                                             }`}>
                                             {msg.sender === 'user' ? <User size={14} /> : <Bot size={14} />}
                                         </div>
 
                                         <div className={`max-w-[85%] space-y-1 ${msg.sender === 'user' ? 'items-end flex flex-col' : 'items-start'}`}>
                                             <div className={`p-4 rounded-2xl text-sm leading-relaxed shadow-sm backdrop-blur-sm ${msg.sender === 'user'
-                                                    ? (isDark ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-indigo-600 text-white rounded-tr-sm')
-                                                    : msg.isError
-                                                        ? 'bg-red-50 text-red-600 border border-red-100 rounded-tl-sm'
-                                                        : (isDark ? 'bg-slate-800/80 text-slate-100 border border-slate-700 rounded-tl-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-tl-sm')
+                                                ? (isDark ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-indigo-600 text-white rounded-tr-sm')
+                                                : msg.isError
+                                                    ? 'bg-red-50 text-red-600 border border-red-100 rounded-tl-sm'
+                                                    : (isDark ? 'bg-slate-800/80 text-slate-100 border border-slate-700 rounded-tl-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-tl-sm')
                                                 } ${privacyMode && msg.sender === 'bot' ? 'blur-[4px] hover:blur-none transition-all duration-300 cursor-pointer' : ''}`}>
                                                 {msg.text}
                                             </div>
@@ -332,8 +343,8 @@ const AiChat = ({ isOpen, onClose, onMinimize, selectedAsset, privacyMode }) => 
                                             key={idx}
                                             onClick={() => handleSend(prompt)}
                                             className={`whitespace-nowrap px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wide border transition-all active:scale-95 flex items-center gap-1.5 ${isDark
-                                                    ? 'border-slate-700 bg-slate-800/50 text-slate-300 hover:bg-indigo-600 hover:border-indigo-500 hover:text-white'
-                                                    : 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700'
+                                                ? 'border-slate-700 bg-slate-800/50 text-slate-300 hover:bg-indigo-600 hover:border-indigo-500 hover:text-white'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700'
                                                 }`}
                                         >
                                             {prompt}
@@ -349,16 +360,16 @@ const AiChat = ({ isOpen, onClose, onMinimize, selectedAsset, privacyMode }) => 
                                         onChange={(e) => setInput(e.target.value)}
                                         placeholder="Type your question..."
                                         className={`w-full pl-5 pr-14 py-4 rounded-2xl border focus:outline-none focus:ring-2 focus:ring-offset-0 transition-all shadow-sm ${isDark
-                                                ? 'bg-slate-950/80 border-slate-700 text-white placeholder-slate-600 focus:ring-indigo-500/50 focus:border-indigo-500'
-                                                : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:ring-indigo-500/20 focus:border-indigo-500'
+                                            ? 'bg-slate-950/80 border-slate-700 text-white placeholder-slate-600 focus:ring-indigo-500/50 focus:border-indigo-500'
+                                            : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:ring-indigo-500/20 focus:border-indigo-500'
                                             }`}
                                     />
                                     <button
                                         type="submit"
                                         disabled={!input.trim() || isLoading}
                                         className={`absolute right-2 top-2 p-2 rounded-xl transition-all duration-200 ${!input.trim() || isLoading
-                                                ? 'bg-transparent text-slate-300 dark:text-slate-700 cursor-not-allowed'
-                                                : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-md shadow-indigo-500/30 hover:scale-105 active:scale-95'
+                                            ? 'bg-transparent text-slate-300 dark:text-slate-700 cursor-not-allowed'
+                                            : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-md shadow-indigo-500/30 hover:scale-105 active:scale-95'
                                             }`}
                                     >
                                         <Send size={18} />

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/api';
+import { toast } from 'react-toastify';
 import {
     PieChart, MessageCircle, ShieldCheck, Globe, Lock, Unlock, Eye, EyeOff, Bot, X
 } from 'lucide-react';
@@ -78,22 +79,13 @@ const Investments = () => {
     };
 
     // Handler for selecting an asset normally (defaults to BUY or stays on current side?)
-    // Let's reset to BUY if switching assets unless we explicitly clicked Sell?
-    // User didn't specify, but "Contextual Selling" implies Sell matches the asset. 
-    // If I just click an asset, maybe I want to see stats. 
     const handleAssetSelect = (asset) => {
         setSelectedAsset(asset);
-        // If we switch assets, we might want to reset to BUY unless we were already selling?
-        // To be safe and prevent accidental selling of new asset, let's default back to BUY or keep as is?
-        // User: "When a user clicks on a specific asset... it should open the trading interface pre-configured to 'Sell' mode"
-        // Wait, "When a user clicks on a specific asset... it should open... pre-configured to 'Sell'". 
-        // This likely refers to a specific "Sell" button/trigger on the asset, not just general selection.
-        // My plan said: "Implement 'Sell' trigger in 'Your Assets' card".
-        // So general click -> Selects asset (keep current side or reset to BUY?). defaulting to BUY for safety is standard.
         setActiveSide('BUY');
     };
 
     const handleExecuteTrade = async (tradeData) => {
+        const toastId = toast.loading("Processing transaction...");
         try {
             let payload = { symbol: tradeData.symbol };
 
@@ -107,10 +99,21 @@ const Investments = () => {
                 await api.post('/api/portfolio/sell', payload);
             }
 
-            alert(`Order Executed: ${tradeData.side} ${tradeData.symbol}`);
+            toast.update(toastId, {
+                render: `Transaction Successful: ${tradeData.side} ${tradeData.symbol}`,
+                type: "success",
+                isLoading: false,
+                autoClose: 4000
+            });
+
             fetchPortfolioData();
         } catch (error) {
-            alert("Trade Failed: " + (error.response?.data?.message || error.message));
+            toast.update(toastId, {
+                render: "Transaction Failed: " + (error.response?.data?.message || error.message),
+                type: "error",
+                isLoading: false,
+                autoClose: 5000
+            });
         }
     };
 

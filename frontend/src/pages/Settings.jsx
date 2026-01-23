@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-    Bell, Shield, User, Smartphone, Moon, LogOut, ChevronRight, Check,
+    Bell, Shield, User, Smartphone, Moon, Sun, LogOut, ChevronRight, Check,
     Globe, Eye, EyeOff, Key, Activity, WifiOff, Edit2, X, Trash2, Smartphone as MobileIcon, Monitor
 } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
@@ -48,7 +48,7 @@ const Settings = () => {
         changePassword
     } = useSettings();
 
-    const { isDark } = useTheme();
+    const { isDark, toggleTheme } = useTheme();
     const { mask } = usePrivacy();
     const otp = useOTP();
 
@@ -448,14 +448,14 @@ const Settings = () => {
                             </SettingsCard>
 
                             <SettingsCard
-                                icon={Moon}
-                                title="Dark Mode"
-                                subtitle={theme === 'dark' ? "Active" : "Light Mode active"}
+                                icon={isDark ? Moon : Sun}
+                                title="Appearance"
+                                subtitle={isDark ? "Dark mode active" : "Light mode active"}
                                 color="text-violet-600"
                                 bgColor="bg-violet-100"
                             >
-                                <div className="w-full md:w-auto">
-                                    <ThemeToggle />
+                                <div className="w-full md:w-auto flex justify-end">
+                                    <ToggleSwitch value={isDark} onChange={toggleTheme} colorClass="bg-violet-600" />
                                 </div>
                             </SettingsCard>
 

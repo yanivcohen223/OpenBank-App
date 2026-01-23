@@ -147,10 +147,22 @@ const OrderForm = ({ symbol, price, buyingPower, onExecute, side, setSide, owned
                             type="number"
                             value={amount}
                             onChange={(e) => setAmount(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 pl-8 py-3 font-mono font-bold text-slate-900 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all outline-none"
+                            className={`w-full bg-slate-50 border rounded-xl px-4 pl-8 py-3 font-mono font-bold text-slate-900 focus:ring-2 transition-all outline-none ${side === 'SELL' && numericAmount > ownedQuantity
+                                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
+                                    : 'border-slate-200 focus:border-brand-500 focus:ring-brand-500/20'
+                                }`}
                             placeholder="0.00"
                         />
                     </div>
+
+                    {/* Validation Error Message */}
+                    {side === 'SELL' && numericAmount > ownedQuantity && (
+                        <div className="mt-2 flex items-center gap-1 text-[10px] font-bold text-red-500 animate-fade-in">
+                            <AlertCircle size={10} />
+                            <span>Exceeds available quantity ({ownedQuantity})</span>
+                        </div>
+                    )}
+
                     {/* Quick Taps */}
                     <div className="flex gap-2 mt-2">
                         {[0.25, 0.50, 0.75, 1.0].map(pct => (
@@ -203,11 +215,12 @@ const OrderForm = ({ symbol, price, buyingPower, onExecute, side, setSide, owned
             {/* Execute Button */}
             <button
                 onClick={handleSubmit}
-                disabled={!amount || numericAmount <= 0}
-                className={`w-full mt-6 py-4 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 ${!amount ? 'bg-slate-300 cursor-not-allowed' :
-                    side === 'BUY'
-                        ? 'bg-slate-900 hover:bg-slate-800 shadow-brand-900/20'
-                        : 'bg-red-600 hover:bg-red-700 shadow-red-900/20'
+                disabled={!amount || numericAmount <= 0 || (side === 'SELL' && numericAmount > ownedQuantity)}
+                className={`w-full mt-6 py-4 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center gap-2 ${(!amount || numericAmount <= 0 || (side === 'SELL' && numericAmount > ownedQuantity))
+                        ? 'bg-slate-300 cursor-not-allowed transform-none shadow-none'
+                        : side === 'BUY'
+                            ? 'bg-slate-900 hover:bg-slate-800 shadow-brand-900/20 hover:scale-[1.02]'
+                            : 'bg-red-600 hover:bg-red-700 shadow-red-900/20 hover:scale-[1.02]'
                     }`}
             >
                 {orderType === 'MARKET' ? <Zap size={18} /> : <Clock size={18} />}
