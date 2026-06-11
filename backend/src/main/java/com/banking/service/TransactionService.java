@@ -12,6 +12,8 @@ import com.banking.model.User;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -34,13 +36,15 @@ public class TransactionService {
         private final TransactionRepository transactionRepository;
         private final UserRepository userRepository;
         private final AuditLogService auditLogService;
+        private final EntityManager entityManager;
 
         public TransactionService(AccountRepository accountRepository, TransactionRepository transactionRepository,
-                        UserRepository userRepository, AuditLogService auditLogService) {
+                        UserRepository userRepository, AuditLogService auditLogService, EntityManager entityManager) {
                 this.accountRepository = accountRepository;
                 this.transactionRepository = transactionRepository;
                 this.userRepository = userRepository;
                 this.auditLogService = auditLogService;
+                this.entityManager = entityManager;
         }
 
         @Transactional
@@ -89,44 +93,36 @@ public class TransactionService {
                         log.debug("Internal transfer between accounts of {} - OTP not required", senderEmail);
                 }
 
-                // 4. Re-acquire both rows under PESSIMISTIC_WRITE locks so two
-                // concurrent transfers can't both read the same stale balance
-                // (lost update). Locks are taken in account-number order to
-                // avoid a deadlock when A->B and B->A run at the same time.
-                String first = senderAccount.getAccountNumber().compareTo(receiverAccount.getAccountNumber()) < 0
-                                ? senderAccount.getAccountNumber()
-                                : receiverAccount.getAccountNumber();
-                String second = first.equals(senderAccount.getAccountNumber())
-                                ? receiverAccount.getAccountNumber()
-                                : senderAccount.getAccountNumber();
-
-                Account firstLocked = accountRepository.findByAccountNumberForUpdate(first)
-                                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + first));
-                Account secondLocked = accountRepository.findByAccountNumberForUpdate(second)
-                                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + second));
-
-                Account lockedSender = firstLocked.getAccountNumber().equals(senderAccount.getAccountNumber())
-                                ? firstLocked
-                                : secondLocked;
-                Account lockedReceiver = lockedSender == firstLocked ? secondLocked : firstLocked;
+                // 4. Lock both rows with SELECT ... FOR UPDATE and re-read their
+                // state, so two concurrent transfers can't both act on the same
+                // stale balance (lost update). refresh() is used instead of a
+                // locked finder because Hibernate would return the already-loaded
+                // entity from the persistence context - locked but still stale.
+                // Locks are always taken in account-number order to avoid a
+                // deadlock when A->B and B->A run at the same time.
+                Account first = senderAccount.getAccountNumber()
+                                .compareTo(receiverAccount.getAccountNumber()) < 0 ? senderAccount : receiverAccount;
+                Account second = first == senderAccount ? receiverAccount : senderAccount;
+                entityManager.refresh(first, LockModeType.PESSIMISTIC_WRITE);
+                entityManager.refresh(second, LockModeType.PESSIMISTIC_WRITE);
 
                 // 5. Balance check and the actual move (on the locked rows)
-                if (lockedSender.getBalance().compareTo(request.getAmount()) < 0) {
+                if (senderAccount.getBalance().compareTo(request.getAmount()) < 0) {
                         auditLogService.log("TRANSFER_FAILED", senderEmail,
                                         "Insufficient funds for transfer to " + request.getReceiverAccountNumber());
                         throw new InsufficientFundsException();
                 }
 
-                lockedSender.setBalance(lockedSender.getBalance().subtract(request.getAmount()));
-                lockedReceiver.setBalance(lockedReceiver.getBalance().add(request.getAmount()));
+                senderAccount.setBalance(senderAccount.getBalance().subtract(request.getAmount()));
+                receiverAccount.setBalance(receiverAccount.getBalance().add(request.getAmount()));
 
-                accountRepository.save(lockedSender);
-                accountRepository.save(lockedReceiver);
+                accountRepository.save(senderAccount);
+                accountRepository.save(receiverAccount);
 
                 // 6. Record the transaction
                 Transaction transaction = Transaction.builder()
-                                .senderAccountNumber(lockedSender.getAccountNumber())
-                                .receiverAccountNumber(lockedReceiver.getAccountNumber())
+                                .senderAccountNumber(senderAccount.getAccountNumber())
+                                .receiverAccountNumber(receiverAccount.getAccountNumber())
                                 .amount(request.getAmount())
                                 .timestamp(LocalDateTime.now())
                                 .type(Transaction.TransactionType.TRANSFER)

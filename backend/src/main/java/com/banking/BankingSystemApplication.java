@@ -2,12 +2,12 @@ package com.banking;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.context.annotation.ComponentScan;
 
 import io.github.cdimascio.dotenv.Dotenv;
 
+// Note: no explicit @ComponentScan - @SpringBootApplication already scans
+// this package, and an explicit one breaks test slices like @DataJpaTest.
 @SpringBootApplication
-@ComponentScan(basePackages = { "com.banking" })
 public class BankingSystemApplication {
 
     public static void main(String[] args) {

@@ -16,6 +16,9 @@
     
     <properties>
         <java.version>23</java.version>
+        <!-- Boot 3.4 manages 1.20.x, whose docker-java speaks an API version
+             older than modern Docker Desktop accepts (min 1.40). -->
+        <testcontainers.version>1.21.3</testcontainers.version>
     </properties>
     
     <dependencies>
@@ -87,6 +90,17 @@
             <version>2.7.0</version>
         </dependency>
 
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- LangChain4j -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
@@ -141,6 +155,18 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
                     <release>23</release>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- docker-java defaults to Docker API 1.32, which modern
+                             Docker daemons (min 1.40) reject with HTTP 400. -->
+                        <api.version>1.44</api.version>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
         </plugins>
