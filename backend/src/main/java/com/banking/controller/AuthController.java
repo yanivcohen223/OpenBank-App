@@ -1,6 +1,8 @@
 package com.banking.controller;
 
-import com.banking.dto.Dtos;
+import com.banking.dto.AuthResponse;
+import com.banking.dto.LoginRequest;
+import com.banking.dto.RegisterRequest;
 import com.banking.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -20,12 +22,12 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<Dtos.AuthResponse> register(@RequestBody @Valid Dtos.RegisterRequest request) {
+    public ResponseEntity<AuthResponse> register(@RequestBody @Valid RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Dtos.AuthResponse> login(@RequestBody @Valid Dtos.LoginRequest request) {
+    public ResponseEntity<AuthResponse> login(@RequestBody @Valid LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 }

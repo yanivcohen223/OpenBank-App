@@ -1,6 +1,6 @@
 package com.banking;
 
-import com.banking.dto.Dtos;
+import com.banking.dto.RegisterRequest;
 import com.banking.model.Account;
 import com.banking.model.Role;
 import com.banking.model.User;
@@ -76,7 +76,7 @@ public class DataSeeder implements CommandLineRunner {
 
             // Create User (gets default 0.00 setup via register)
             if (!userRepository.existsByEmail("user@bank.com")) {
-                Dtos.RegisterRequest userRequest = Dtos.RegisterRequest.builder()
+                RegisterRequest userRequest = RegisterRequest.builder()
                         .fullName("Yaniv User")
                         .email("user@bank.com")
                         .password("UserPass123!")
@@ -88,7 +88,7 @@ public class DataSeeder implements CommandLineRunner {
 
             // Create Alice (gets default 0.00 setup via register)
             if (!userRepository.existsByEmail("alice@bank.com")) {
-                Dtos.RegisterRequest aliceRequest = Dtos.RegisterRequest.builder()
+                RegisterRequest aliceRequest = RegisterRequest.builder()
                         .fullName("Alice Wonderland")
                         .email("alice@bank.com")
                         .password("AlicePass123!")

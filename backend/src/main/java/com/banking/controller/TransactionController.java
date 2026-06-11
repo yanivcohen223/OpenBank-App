@@ -103,7 +103,7 @@ public class TransactionController {
 
     @org.springframework.web.bind.annotation.PostMapping("/transfer")
     public ResponseEntity<?> transfer(@AuthenticationPrincipal UserDetails userDetails,
-            @org.springframework.web.bind.annotation.RequestBody com.banking.dto.Dtos.TransferRequest request) {
+            @org.springframework.web.bind.annotation.RequestBody com.banking.dto.TransferRequest request) {
         try {
             transactionService.transfer(userDetails.getUsername(), request);
             return ResponseEntity.ok("Transfer successful");

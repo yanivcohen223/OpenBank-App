@@ -1,6 +1,6 @@
 package com.banking.service;
 
-import com.banking.dto.Dtos;
+import com.banking.dto.TransferRequest;
 import com.banking.model.Account;
 import com.banking.model.Transaction;
 import com.banking.model.User;
@@ -42,7 +42,7 @@ public class TransactionService {
 
         @SuppressWarnings("null")
         @Transactional
-        public void transfer(String senderEmail, Dtos.TransferRequest request) {
+        public void transfer(String senderEmail, TransferRequest request) {
                 // 1. שליפת המשתמש
                 User sender = userRepository.findByEmail(senderEmail)
                                 .orElseThrow(() -> new RuntimeException("User not found"));

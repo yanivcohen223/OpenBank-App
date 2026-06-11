@@ -1,7 +1,8 @@
 package com.banking.controller;
 
 import com.banking.dto.CardDTO;
-import com.banking.dto.Dtos;
+import com.banking.dto.CreateCardRequest;
+import com.banking.dto.UpdateCardLimitRequest;
 import com.banking.model.Card;
 import com.banking.model.CardType;
 import com.banking.model.User;
@@ -100,7 +101,7 @@ public class CardController {
     }
 
     @PostMapping
-    public CardDTO createCard(@RequestBody(required = false) Dtos.CreateCardRequest request) {
+    public CardDTO createCard(@RequestBody(required = false) CreateCardRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth.getName() == null)
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not authenticated");
@@ -157,7 +158,7 @@ public class CardController {
 
     @PatchMapping("/{id}/limit")
     public ResponseEntity<?> updateLimit(@PathVariable Long id,
-            @RequestBody Dtos.UpdateCardLimitRequest payload) {
+            @RequestBody UpdateCardLimitRequest payload) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth.getName() == null)
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated");

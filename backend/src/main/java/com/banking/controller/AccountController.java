@@ -1,7 +1,7 @@
 package com.banking.controller;
 
 import com.banking.model.Transaction;
-import com.banking.dto.Dtos;
+import com.banking.dto.CreateAccountRequest;
 import com.banking.model.Account;
 import com.banking.model.AccountType;
 import com.banking.model.User;
@@ -54,7 +54,7 @@ public class AccountController {
     @Transactional
     @SuppressWarnings("null")
     public ResponseEntity<?> createAccount(@AuthenticationPrincipal UserDetails userDetails,
-            @RequestBody @Valid Dtos.CreateAccountRequest request) {
+            @RequestBody @Valid CreateAccountRequest request) {
         try {
             User user = userRepository.findByEmail(userDetails.getUsername())
                     .orElseThrow(() -> new RuntimeException("User not found"));

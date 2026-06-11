@@ -1,6 +1,7 @@
 package com.banking.controller;
 
-import com.banking.dto.Dtos;
+import com.banking.dto.TransferRequest;
+import com.banking.dto.UpdateProfileRequest;
 import com.banking.model.Account;
 import com.banking.model.Transaction;
 import com.banking.model.User;
@@ -96,14 +97,14 @@ public class UserController {
 
     @PostMapping("/transfer")
     public ResponseEntity<?> transfer(@AuthenticationPrincipal UserDetails userDetails,
-            @RequestBody @Valid Dtos.TransferRequest request) {
+            @RequestBody @Valid TransferRequest request) {
         transactionService.transfer(userDetails.getUsername(), request);
         return ResponseEntity.ok("Transfer successful");
     }
 
     @PutMapping("/profile")
     public ResponseEntity<?> updateProfile(@AuthenticationPrincipal UserDetails userDetails,
-            @RequestBody Dtos.UpdateProfileRequest request) {
+            @RequestBody UpdateProfileRequest request) {
         @SuppressWarnings("null")
         User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
 

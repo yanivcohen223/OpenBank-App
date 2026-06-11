@@ -1,6 +1,8 @@
 package com.banking.service;
 
-import com.banking.dto.Dtos;
+import com.banking.dto.AuthResponse;
+import com.banking.dto.LoginRequest;
+import com.banking.dto.RegisterRequest;
 import com.banking.model.Account;
 import com.banking.model.Role;
 import com.banking.model.User;
@@ -44,7 +46,7 @@ public class AuthService {
 
         @SuppressWarnings("null")
         @Transactional
-        public Dtos.AuthResponse register(Dtos.RegisterRequest request) {
+        public AuthResponse register(RegisterRequest request) {
                 if (userRepository.existsByEmail(request.getEmail())) {
                         throw new IllegalArgumentException("Email is already in use");
                 }
@@ -92,14 +94,14 @@ public class AuthService {
                                 "User registered with account " + checkingAccountNumber + " and new card.");
 
                 var token = jwtService.generateToken(user);
-                return Dtos.AuthResponse.builder()
+                return AuthResponse.builder()
                                 .token(token)
                                 .fullName(user.getFullName())
                                 .role("USER")
                                 .build();
         }
 
-        public Dtos.AuthResponse login(Dtos.LoginRequest request) {
+        public AuthResponse login(LoginRequest request) {
                 // Determine user role (logic kept from previous implementation)
                 // Note: AuthenticationManager will throw AuthenticationException
                 // (BadCredentials) if invalid
@@ -117,7 +119,7 @@ public class AuthService {
 
                 auditLogService.log("LOGIN_SUCCESS", user.getEmail(), "User logged in");
 
-                return Dtos.AuthResponse.builder()
+                return AuthResponse.builder()
                                 .token(token)
                                 .fullName(user.getFullName())
                                 .role(role)
