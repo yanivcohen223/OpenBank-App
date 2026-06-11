@@ -139,7 +139,7 @@ public class TransactionServiceTest {
 
     @Test
     void transfer_WithInvalidOtp_Throws() {
-        when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
+        stubAccounts();
 
         InvalidOtpException ex = assertThrows(InvalidOtpException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("10.00", "000000")));
@@ -151,7 +151,7 @@ public class TransactionServiceTest {
     @Test
     void transfer_WithExpiredOtp_Throws() {
         sender.setOtpExpiry(LocalDateTime.now().minusMinutes(1));
-        when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
+        stubAccounts();
 
         InvalidOtpException ex = assertThrows(InvalidOtpException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("10.00", "123456")));
@@ -164,7 +164,7 @@ public class TransactionServiceTest {
     void transfer_WithoutActiveOtpSession_Throws() {
         sender.setOtpCode(null);
         sender.setOtpExpiry(null);
-        when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
+        stubAccounts();
 
         InvalidOtpException ex = assertThrows(InvalidOtpException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("10.00", "123456")));
@@ -173,15 +173,30 @@ public class TransactionServiceTest {
     }
 
     @Test
-    void transfer_AutoVerified_SkipsOtpCheck() {
+    void transfer_BetweenOwnAccounts_SkipsOtp() {
+        sender.setOtpCode(null);
+        sender.setOtpExpiry(null);
+        receiverAccount.setUser(sender); // both accounts belong to the sender
+        stubAccounts();
+
+        transactionService.transfer(SENDER_EMAIL, request("50.00", null));
+
+        assertEquals(new BigDecimal("450.00"), senderAccount.getBalance());
+        verify(transactionRepository).save(any(Transaction.class));
+    }
+
+    @Test
+    void transfer_AutoVerifiedString_DoesNotBypassOtp() {
+        // Regression: the client used to skip OTP by sending otpCode="AUTO_VERIFIED"
         sender.setOtpCode(null);
         sender.setOtpExpiry(null);
         stubAccounts();
 
-        transactionService.transfer(SENDER_EMAIL, request("50.00", "AUTO_VERIFIED"));
+        assertThrows(InvalidOtpException.class,
+                () -> transactionService.transfer(SENDER_EMAIL, request("50.00", "AUTO_VERIFIED")));
 
-        assertEquals(new BigDecimal("450.00"), senderAccount.getBalance());
-        verify(transactionRepository).save(any(Transaction.class));
+        assertEquals(new BigDecimal("500.00"), senderAccount.getBalance());
+        verify(transactionRepository, never()).save(any());
     }
 
     @Test

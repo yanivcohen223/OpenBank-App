@@ -250,8 +250,8 @@ const Savings = () => {
                 senderAccountNumber: checkingAccount.accountNumber,
                 receiverAccountNumber: selectedAccount.accountNumber,
                 amount: parseFloat(transferAmount),
-                note: 'Quick Save',
-                otpCode: 'AUTO_VERIFIED'
+                note: 'Quick Save'
+                // Internal transfer between own accounts: the server skips OTP
             });
             setMessage({ type: 'success', text: 'Saved successfully!' });
             setTransferAmount('');

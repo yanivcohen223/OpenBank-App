@@ -167,8 +167,8 @@ const Accounts = () => {
                 receiverAccountNumber: mainAccount.accountNumber,
                 amount: amount,
                 type: 'INTERNAL', // וודא שזה INTERNAL כדי שהשרת יזהה את המעקף
-                note: `Withdrawal from ${activeWithdrawAccount.name}`,
-                otpCode: 'AUTO_VERIFIED' // זה הקוד שיגיד ל-Java "אל תבקש OTP"
+                note: `Withdrawal from ${activeWithdrawAccount.name}`
+                // Internal transfer between own accounts: the server skips OTP
             });
 
             await fetchData(); // רענון יתרות

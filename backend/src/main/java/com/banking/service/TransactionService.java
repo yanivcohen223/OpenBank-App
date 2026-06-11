@@ -18,9 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Collections;
 
-//import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Service
@@ -45,41 +43,12 @@ public class TransactionService {
                 this.auditLogService = auditLogService;
         }
 
-        @SuppressWarnings("null")
         @Transactional
         public void transfer(String senderEmail, TransferRequest request) {
-                // 1. שליפת המשתמש
                 User sender = userRepository.findByEmail(senderEmail)
                                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-                // --- לוגיקת אימות (OTP) מעודכנת ---
-                boolean isAutoVerified = "AUTO_VERIFIED".equals(request.getOtpCode());
-
-                // אם זה לא אישור אוטומטי, בצע את כל בדיקות ה-OTP המחמירות
-                if (!isAutoVerified) {
-                        log.debug("Performing standard OTP check for: {}", sender.getEmail());
-
-                        if (sender.getOtpCode() == null || sender.getOtpExpiry() == null) {
-                                throw new InvalidOtpException("No active verification session found.");
-                        }
-
-                        if (sender.getOtpExpiry().isBefore(java.time.LocalDateTime.now())) {
-                                throw new InvalidOtpException("Verification code expired");
-                        }
-
-                        if (!sender.getOtpCode().equals(request.getOtpCode())) {
-                                throw new InvalidOtpException("Invalid verification code");
-                        }
-
-                        // אופציונלי: איפוס הקוד לאחר שימוש מוצלח (למען האבטחה)
-                        sender.setOtpCode(null);
-                        userRepository.save(sender);
-                } else {
-                        log.debug(">>> Silent Transfer: Skipping OTP check for internal withdrawal.");
-                }
-                // ----------------------------------
-
-                // 2. זיהוי חשבון שולח
+                // 1. Resolve the sender account and verify ownership
                 Account senderAccount;
                 if (request.getSenderAccountNumber() != null && !request.getSenderAccountNumber().isEmpty()) {
                         senderAccount = accountRepository.findByAccountNumber(request.getSenderAccountNumber())
@@ -94,7 +63,7 @@ public class TransactionService {
                                         .orElseThrow(() -> new ResourceNotFoundException("Sender account not found"));
                 }
 
-                // 3. זיהוי חשבון מקבל (לוגיקה גמישה: מספר חשבון/מייל/טלפון)
+                // 2. Resolve the receiver (flexible: account number / email / phone)
                 String identifier = request.getReceiverAccountNumber();
                 Account receiverAccount = accountRepository.findByAccountNumber(identifier)
                                 .or(() -> userRepository.findByEmail(identifier)
@@ -110,7 +79,17 @@ public class TransactionService {
                         throw new InvalidTransferException("Cannot transfer to self");
                 }
 
-                // 4. בדיקת יתרה וביצוע העברה
+                // 3. OTP policy is decided SERVER-side: moving money between two
+                // accounts of the same user needs no OTP; anything leaving the
+                // user's accounts always does. The client cannot opt out.
+                boolean internalTransfer = receiverAccount.getUser().getId().equals(sender.getId());
+                if (!internalTransfer) {
+                        validateOtp(sender, request.getOtpCode());
+                } else {
+                        log.debug("Internal transfer between accounts of {} - OTP not required", senderEmail);
+                }
+
+                // 4. Balance check and the actual move
                 if (senderAccount.getBalance().compareTo(request.getAmount()) < 0) {
                         auditLogService.log("TRANSFER_FAILED", senderEmail,
                                         "Insufficient funds for transfer to " + request.getReceiverAccountNumber());
@@ -123,7 +102,7 @@ public class TransactionService {
                 accountRepository.save(senderAccount);
                 accountRepository.save(receiverAccount);
 
-                // 5. רישום הטרנזקציה
+                // 5. Record the transaction
                 Transaction transaction = Transaction.builder()
                                 .senderAccountNumber(senderAccount.getAccountNumber())
                                 .receiverAccountNumber(receiverAccount.getAccountNumber())
@@ -137,6 +116,24 @@ public class TransactionService {
                 transactionRepository.save(transaction);
                 auditLogService.log("TRANSFER_SUCCESS", senderEmail,
                                 "Transferred " + request.getAmount() + " to " + request.getReceiverAccountNumber());
+        }
+
+        private void validateOtp(User sender, String otpCode) {
+                if (sender.getOtpCode() == null || sender.getOtpExpiry() == null) {
+                        throw new InvalidOtpException("No active verification session found.");
+                }
+
+                if (sender.getOtpExpiry().isBefore(LocalDateTime.now())) {
+                        throw new InvalidOtpException("Verification code expired");
+                }
+
+                if (!sender.getOtpCode().equals(otpCode)) {
+                        throw new InvalidOtpException("Invalid verification code");
+                }
+
+                // One-time use: consume the code after a successful check
+                sender.setOtpCode(null);
+                userRepository.save(sender);
         }
 
 }

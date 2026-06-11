@@ -34,6 +34,11 @@ The architecture mirrors a unidirectional security gateway (data-diode pattern):
   from the last 30 days**. That scope is intentionally narrow: the monitor demands
   no new endpoints, no elevated role, and no schema access. Bank-wide coverage would
   require a read-only admin feed on the Spring side and is explicitly out of scope.
+  One observed backend quirk: when the user owns several accounts, `/history` picks
+  the "first" one without an explicit sort order, so *which* account is being watched
+  can change between requests. The monitor tolerates this (an empty or switched feed
+  is just a quiet poll), but for deterministic demos send the test transfer from the
+  account that currently appears as sender in `/history`.
 - **Failure isolation** — if the bank is down, the monitor logs the failure and keeps
   retrying; if the monitor dies, the bank doesn't notice. Neither can corrupt the other.
 
