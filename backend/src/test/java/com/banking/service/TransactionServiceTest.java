@@ -90,6 +90,12 @@ public class TransactionServiceTest {
         when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
         when(accountRepository.findByAccountNumber("1111111111")).thenReturn(Optional.of(senderAccount));
         when(accountRepository.findByAccountNumber("2222222222")).thenReturn(Optional.of(receiverAccount));
+        // The locking re-fetch is only reached on the happy path; lenient so
+        // failure-path tests don't trip strict-stubbing.
+        lenient().when(accountRepository.findByAccountNumberForUpdate("1111111111"))
+                .thenReturn(Optional.of(senderAccount));
+        lenient().when(accountRepository.findByAccountNumberForUpdate("2222222222"))
+                .thenReturn(Optional.of(receiverAccount));
     }
 
     @Test
@@ -242,6 +248,8 @@ public class TransactionServiceTest {
         when(accountRepository.findByAccountNumber("receiver@bank.com")).thenReturn(Optional.empty());
         when(userRepository.findByEmail("receiver@bank.com")).thenReturn(Optional.of(receiver));
         when(accountRepository.findByUserId(2L)).thenReturn(List.of(receiverAccount));
+        when(accountRepository.findByAccountNumberForUpdate("1111111111")).thenReturn(Optional.of(senderAccount));
+        when(accountRepository.findByAccountNumberForUpdate("2222222222")).thenReturn(Optional.of(receiverAccount));
 
         TransferRequest byEmail = TransferRequest.builder()
                 .senderAccountNumber("1111111111")

@@ -89,23 +89,44 @@ public class TransactionService {
                         log.debug("Internal transfer between accounts of {} - OTP not required", senderEmail);
                 }
 
-                // 4. Balance check and the actual move
-                if (senderAccount.getBalance().compareTo(request.getAmount()) < 0) {
+                // 4. Re-acquire both rows under PESSIMISTIC_WRITE locks so two
+                // concurrent transfers can't both read the same stale balance
+                // (lost update). Locks are taken in account-number order to
+                // avoid a deadlock when A->B and B->A run at the same time.
+                String first = senderAccount.getAccountNumber().compareTo(receiverAccount.getAccountNumber()) < 0
+                                ? senderAccount.getAccountNumber()
+                                : receiverAccount.getAccountNumber();
+                String second = first.equals(senderAccount.getAccountNumber())
+                                ? receiverAccount.getAccountNumber()
+                                : senderAccount.getAccountNumber();
+
+                Account firstLocked = accountRepository.findByAccountNumberForUpdate(first)
+                                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + first));
+                Account secondLocked = accountRepository.findByAccountNumberForUpdate(second)
+                                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + second));
+
+                Account lockedSender = firstLocked.getAccountNumber().equals(senderAccount.getAccountNumber())
+                                ? firstLocked
+                                : secondLocked;
+                Account lockedReceiver = lockedSender == firstLocked ? secondLocked : firstLocked;
+
+                // 5. Balance check and the actual move (on the locked rows)
+                if (lockedSender.getBalance().compareTo(request.getAmount()) < 0) {
                         auditLogService.log("TRANSFER_FAILED", senderEmail,
                                         "Insufficient funds for transfer to " + request.getReceiverAccountNumber());
                         throw new InsufficientFundsException();
                 }
 
-                senderAccount.setBalance(senderAccount.getBalance().subtract(request.getAmount()));
-                receiverAccount.setBalance(receiverAccount.getBalance().add(request.getAmount()));
+                lockedSender.setBalance(lockedSender.getBalance().subtract(request.getAmount()));
+                lockedReceiver.setBalance(lockedReceiver.getBalance().add(request.getAmount()));
 
-                accountRepository.save(senderAccount);
-                accountRepository.save(receiverAccount);
+                accountRepository.save(lockedSender);
+                accountRepository.save(lockedReceiver);
 
-                // 5. Record the transaction
+                // 6. Record the transaction
                 Transaction transaction = Transaction.builder()
-                                .senderAccountNumber(senderAccount.getAccountNumber())
-                                .receiverAccountNumber(receiverAccount.getAccountNumber())
+                                .senderAccountNumber(lockedSender.getAccountNumber())
+                                .receiverAccountNumber(lockedReceiver.getAccountNumber())
                                 .amount(request.getAmount())
                                 .timestamp(LocalDateTime.now())
                                 .type(Transaction.TransactionType.TRANSFER)
