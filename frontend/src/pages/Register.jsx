@@ -64,6 +64,7 @@ const Register = () => {
     // Password criteria check for UI
     const [criteria, setCriteria] = useState({
         length: false,
+        uppercase: false,
         number: false,
         special: false
     });
@@ -71,16 +72,18 @@ const Register = () => {
     useEffect(() => {
         let score = 0;
         const pass = formData.password;
+        // Mirrors the registration rules (frontend zod schema + backend pattern)
         const newCriteria = {
             length: pass.length >= 8,
+            uppercase: /[A-Z]/.test(pass),
             number: /\d/.test(pass),
-            special: /[!@#$%^&*(),.?":{}|<>]/.test(pass)
+            special: /[!@#$&*]/.test(pass)
         };
         setCriteria(newCriteria);
         if (newCriteria.length) score += 1;
+        if (newCriteria.uppercase) score += 1;
         if (newCriteria.number) score += 1;
-        if (newCriteria.special) score += 2;
-        if (score > 4) score = 4;
+        if (newCriteria.special) score += 1;
         setPwdStrength(score);
     }, [formData.password]);
 
