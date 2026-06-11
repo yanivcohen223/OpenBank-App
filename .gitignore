@@ -23,6 +23,8 @@ build/
 .classpath
 .project
 .vscode/
+.claude
+docs/
 
 # --- OS ---
 .DS_Store
