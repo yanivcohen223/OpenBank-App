@@ -7,6 +7,8 @@ import com.banking.model.User;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,8 @@ import java.time.LocalDateTime;
 
 @Service
 public class TransactionService {
+
+        private static final Logger log = LoggerFactory.getLogger(TransactionService.class);
 
         public List<Transaction> getTransactionsByCard(Long cardId) {
                 return transactionRepository.findByCardIdOrderByTimestampDesc(cardId);
@@ -48,7 +52,7 @@ public class TransactionService {
 
                 // אם זה לא אישור אוטומטי, בצע את כל בדיקות ה-OTP המחמירות
                 if (!isAutoVerified) {
-                        System.out.println("Performing standard OTP check for: " + sender.getEmail());
+                        log.debug("Performing standard OTP check for: {}", sender.getEmail());
 
                         if (sender.getOtpCode() == null || sender.getOtpExpiry() == null) {
                                 throw new RuntimeException("No active verification session found.");
@@ -66,7 +70,7 @@ public class TransactionService {
                         sender.setOtpCode(null);
                         userRepository.save(sender);
                 } else {
-                        System.out.println(">>> Silent Transfer: Skipping OTP check for internal withdrawal.");
+                        log.debug(">>> Silent Transfer: Skipping OTP check for internal withdrawal.");
                 }
                 // ----------------------------------
 

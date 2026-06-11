@@ -7,6 +7,8 @@ import com.banking.repository.AccountRepository;
 import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +32,8 @@ import java.util.Map;
 @CrossOrigin(origins = { "http://localhost:5173", "http://127.0.0.1:5173" }, allowedHeaders = "*")
 @SuppressWarnings("null")
 public class TransactionController {
+
+    private static final Logger log = LoggerFactory.getLogger(TransactionController.class);
 
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
@@ -91,7 +95,7 @@ public class TransactionController {
         try {
             return transactionService.getTransactionsByCard(cardId);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error fetching transactions for card {}", cardId, e);
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "Error fetching transactions: " + e.getMessage());
         }
@@ -106,7 +110,7 @@ public class TransactionController {
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Transfer failed", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Transfer failed");
         }
     }
@@ -117,14 +121,14 @@ public class TransactionController {
         List<Account> accounts = accountRepository.findByUserId(user.getId());
 
         if (accounts.isEmpty()) {
-            System.out.println("DEBUG: No accounts found for user: " + user.getEmail());
+            log.debug("No accounts found for user: {}", user.getEmail());
             return List.of();
         }
 
         String accNum = accounts.get(0).getAccountNumber();
         java.time.LocalDateTime thirtyDaysAgo = java.time.LocalDateTime.now().minusDays(30);
 
-        System.out.println("DEBUG: Searching transactions for Account: " + accNum + " after " + thirtyDaysAgo);
+        log.debug("Searching transactions for Account: {} after {}", accNum, thirtyDaysAgo);
 
         return transactionRepository.findBySenderAccountNumberAndTypeAndTimestampAfterOrderByTimestampDesc(
                 accNum,
@@ -147,8 +151,7 @@ public class TransactionController {
                 if (phoneNumber != null && !phoneNumber.isEmpty()) {
                     user.setPhoneNumber(phoneNumber);
                     userRepository.save(user);
-                    System.out.println(
-                            ">>> Security Update: Linked new phone " + phoneNumber + " to user " + user.getEmail());
+                    log.info(">>> Security Update: Linked new phone {} to user {}", phoneNumber, user.getEmail());
                 } else {
                     return ResponseEntity.badRequest().body("Phone number is required for SMS verification.");
                 }
@@ -173,7 +176,7 @@ public class TransactionController {
                         "This code will expire in 5 minutes.");
 
                 mailSender.send(message);
-                System.out.println(">>> OTP Mail sent successfully to " + user.getEmail());
+                log.info(">>> OTP Mail sent successfully to {}", user.getEmail());
 
             } else if ("sms".equalsIgnoreCase(channel)) {
                 // סימולציה של SMS בטרמינל + לינק לוואטסאפ
@@ -181,20 +184,18 @@ public class TransactionController {
                 String waLink = "https://wa.me/" + verifiedPhone.replaceAll("[^0-9]", "") +
                         "?text=Your%20Horizon%20Bank%20code%20is:%20" + otp;
 
-                System.out.println("\n--- SECURITY NOTIFICATION (SMS SIMULATION) ---");
-                System.out.println("TARGET PHONE: " + verifiedPhone);
-                System.out.println("OTP CODE: " + otp);
-                System.out.println("SIMULATION LINK: " + waLink);
-                System.out.println("----------------------------------------------\n");
+                // Dev-only simulation: OTP is surfaced in the log because no real SMS provider is wired.
+                log.info("\n--- SECURITY NOTIFICATION (SMS SIMULATION) ---\nTARGET PHONE: {}\nOTP CODE: {}\nSIMULATION LINK: {}\n----------------------------------------------\n",
+                        verifiedPhone, otp, waLink);
             }
         } catch (Exception e) {
-            System.err.println("ERROR: Could not process " + channel + " delivery: " + e.getMessage());
+            log.warn("Could not process {} delivery: {}", channel, e.getMessage());
         }
 
         // 5. תמיד מדפיסים לטרמינל לגיבוי בפיתוח
-        System.out.println("******************************************");
-        System.out.println("DEBUG OTP: " + otp + " (Sent via " + channel + ")");
-        System.out.println("******************************************");
+        // Dev-only simulation: OTP is surfaced in the log because no real SMS provider is wired.
+        log.info("\n******************************************\nDEBUG OTP: {} (Sent via {})\n******************************************",
+                otp, channel);
 
         // 6. החזרת תשובה חיובית ל-React
         java.util.Map<String, String> response = new java.util.HashMap<>();

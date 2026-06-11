@@ -8,6 +8,8 @@ import com.banking.repository.AccountRepository;
 import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 import com.banking.service.AuthService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -18,6 +20,8 @@ import java.util.HashSet;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
@@ -58,7 +62,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 1. Initial Data Seeding (only if DB is empty)
         if (userRepository.count() == 0) {
-            System.out.println("Seeding Initial Data...");
+            log.info("Seeding Initial Data...");
 
             // Create Admin
             User admin = User.builder()
@@ -68,7 +72,7 @@ public class DataSeeder implements CommandLineRunner {
                     .roles(new HashSet<>(Collections.singletonList(Role.ADMIN)))
                     .build();
             userRepository.save(admin);
-            System.out.println("Admin created: admin@bank.com");
+            log.info("Admin created: admin@bank.com");
 
             // Create User (gets default 0.00 setup via register)
             if (!userRepository.existsByEmail("user@bank.com")) {
@@ -112,11 +116,11 @@ public class DataSeeder implements CommandLineRunner {
                             .currency("USD")
                             .build();
                     accountRepository.save(investmentAccount);
-                    System.out.println("Seeded Investment Account for user@bank.com");
+                    log.info("Seeded Investment Account for user@bank.com");
                 }
             }
 
-            System.out.println("Initial Data Seeding Completed.");
+            log.info("Initial Data Seeding Completed.");
         }
     }
 

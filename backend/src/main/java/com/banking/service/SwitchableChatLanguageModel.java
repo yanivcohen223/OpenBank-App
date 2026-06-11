@@ -4,10 +4,14 @@ import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.model.output.Response;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
 public class SwitchableChatLanguageModel implements ChatLanguageModel {
+
+    private static final Logger log = LoggerFactory.getLogger(SwitchableChatLanguageModel.class);
 
     private final ChatLanguageModel openAiModel;
     private final ChatLanguageModel geminiModel;
@@ -23,7 +27,7 @@ public class SwitchableChatLanguageModel implements ChatLanguageModel {
     public void setProvider(String provider) {
         if ("openai".equalsIgnoreCase(provider) || "gemini".equalsIgnoreCase(provider)) {
             this.currentProvider = provider.toLowerCase();
-            System.out.println("Switched AI Provider to: " + this.currentProvider);
+            log.info("Switched AI Provider to: {}", this.currentProvider);
         } else {
             throw new IllegalArgumentException("Unknown provider: " + provider);
         }

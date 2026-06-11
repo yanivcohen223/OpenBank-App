@@ -6,6 +6,8 @@ import com.banking.model.CardStatus;
 import com.banking.model.CardType;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.CardRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -16,6 +18,8 @@ import java.util.Random;
 
 @Service
 public class CardService {
+
+    private static final Logger log = LoggerFactory.getLogger(CardService.class);
 
     private final CardRepository cardRepository;
     private final AccountRepository accountRepository;
@@ -139,7 +143,7 @@ public class CardService {
 
     @org.springframework.transaction.annotation.Transactional
     public void updateCardLimit(Long cardId, BigDecimal newLimit, Long userId) {
-        System.out.println("CardService: Updating limit for card " + cardId + " to " + newLimit);
+        log.debug("CardService: Updating limit for card {} to {}", cardId, newLimit);
         Card card = cardRepository.findById(cardId)
                 .orElseThrow(() -> new RuntimeException("Card not found"));
 

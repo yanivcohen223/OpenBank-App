@@ -9,6 +9,8 @@ import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 import com.banking.service.TransactionService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -21,6 +23,8 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/user")
 public class UserController {
+
+    private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
@@ -66,7 +70,7 @@ public class UserController {
                     "account", account,
                     "recentTransactions", recentTransactions));
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to load dashboard", e);
             return ResponseEntity.status(500).body("Dashboard Error: " + e.getMessage());
         }
     }

@@ -2,6 +2,8 @@ package com.banking.service;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,6 +15,8 @@ import java.util.UUID;
 
 @Service
 public class FileStorageService {
+
+    private static final Logger log = LoggerFactory.getLogger(FileStorageService.class);
 
     @Value("${CLOUDINARY_URL:#{null}}")
     private String cloudinaryConnectionString;
@@ -27,12 +31,12 @@ public class FileStorageService {
         }
 
         if (this.cloudinaryConnectionString == null || this.cloudinaryConnectionString.isEmpty()) {
-            System.err.println("!!! WARNING: CLOUDINARY_URL IS STILL NULL !!!");
+            log.warn("!!! WARNING: CLOUDINARY_URL IS STILL NULL !!!");
             // Do not throw exception, allow startup to continue for debugging
             return;
         }
         cloudinary = new Cloudinary(this.cloudinaryConnectionString);
-        System.out.println("Cloudinary Service Ready");
+        log.info("Cloudinary Service Ready");
     }
 
     public String uploadFile(MultipartFile file, String userId) {
@@ -42,7 +46,7 @@ public class FileStorageService {
                     "folder", "user_" + userId));
             return (String) uploadResult.get("secure_url");
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("Failed to upload file to Cloudinary", e);
             throw new RuntimeException("Failed to upload file to Cloudinary", e);
         }
     }
@@ -56,7 +60,7 @@ public class FileStorageService {
                     "folder", "statements"));
             return (String) uploadResult.get("secure_url");
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("Failed to upload bytes to Cloudinary", e);
             throw new RuntimeException("Failed to upload bytes to Cloudinary", e);
         }
     }

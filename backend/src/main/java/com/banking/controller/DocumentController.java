@@ -10,6 +10,8 @@ import com.banking.service.FileStorageService;
 import com.banking.service.PdfGenerationService;
 import com.banking.service.UserService;
 import com.banking.repository.TransactionRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -27,6 +29,8 @@ import java.util.UUID;
 @RequestMapping("/api/documents")
 @CrossOrigin(origins = { "http://localhost:5173", "http://127.0.0.1:5173" })
 public class DocumentController {
+
+    private static final Logger log = LoggerFactory.getLogger(DocumentController.class);
 
     @Autowired
     private FileStorageService fileStorageService;
@@ -69,14 +73,14 @@ public class DocumentController {
 
             return ResponseEntity.ok(documentMetadataRepository.save(metadata));
         } catch (Exception e) {
-            e.printStackTrace(); // Added printStackTrace
+            log.error("File upload failed", e);
             return ResponseEntity.internalServerError().build();
         }
     }
 
     @GetMapping
     public ResponseEntity<List<DocumentMetadata>> getUserDocuments() {
-        System.out.println("Document API called - GET /api/documents");
+        log.debug("Document API called - GET /api/documents");
         User user = getAuthenticatedUser();
         return ResponseEntity.ok(documentMetadataRepository.findByUserId(user.getId().toString()));
     }

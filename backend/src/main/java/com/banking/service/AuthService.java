@@ -7,6 +7,8 @@ import com.banking.model.User;
 import com.banking.repository.AccountRepository;
 import com.banking.repository.UserRepository;
 import com.banking.security.JwtService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,6 +21,8 @@ import java.util.HashSet;
 
 @Service
 public class AuthService {
+
+        private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
         private final UserRepository userRepository;
         private final AccountRepository accountRepository;
@@ -59,7 +63,7 @@ public class AuthService {
                 try {
                         savedUser = userRepository.save(user);
                 } catch (Exception e) {
-                        e.printStackTrace(); // Critical for debugging 500 errors
+                        log.error("Database error during user registration", e);
                         throw new RuntimeException("Database error during user registration: " + e.getMessage(), e);
                 }
 
@@ -77,7 +81,7 @@ public class AuthService {
                 try {
                         accountRepository.save(checkingAccount);
                 } catch (Exception e) {
-                        e.printStackTrace();
+                        log.error("Failed to create main account for user", e);
                         throw new RuntimeException("Failed to create main account for user: " + e.getMessage(), e);
                 }
 

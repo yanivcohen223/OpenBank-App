@@ -1,5 +1,7 @@
 package com.banking.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -15,6 +17,8 @@ import java.time.Instant;
 
 @Service
 public class StockService {
+
+    private static final Logger log = LoggerFactory.getLogger(StockService.class);
 
     @Value("${polygon.api.key}")
     private String apiKey;
@@ -49,7 +53,7 @@ public class StockService {
         }
 
         try {
-            System.out.println("API CALL: Fetching price for " + processedTicker);
+            log.debug("API CALL: Fetching price for {}", processedTicker);
             String url = "https://api.polygon.io/v2/aggs/ticker/" + processedTicker + "/prev?adjusted=true&apiKey="
                     + apiKey;
 
@@ -68,7 +72,7 @@ public class StockService {
                 }
             }
         } catch (HttpClientErrorException.TooManyRequests e) {
-            System.err.println("RATE LIMIT HIT (429): " + e.getMessage());
+            log.warn("RATE LIMIT HIT (429): {}", e.getMessage());
             if (priceCache.containsKey(processedTicker)) {
                 return priceCache.get(processedTicker).price;
             }
@@ -141,7 +145,7 @@ public class StockService {
                     // show price.
                     // For simplicity, we skip error output to UI for trends to avoid clutter
                 }
-                System.err.println("Failed to fetch data for " + ticker + ": " + e.getMessage());
+                log.warn("Failed to fetch data for {}: {}", ticker, e.getMessage());
             }
         }
 
@@ -212,7 +216,7 @@ public class StockService {
                     stockInfo.put("trend", "up");
                     stockDataList.add(stockInfo);
                 }
-                System.err.println("Failed to fetch snapshot for " + ticker + ": " + e.getMessage());
+                log.warn("Failed to fetch snapshot for {}: {}", ticker, e.getMessage());
             }
         }
 

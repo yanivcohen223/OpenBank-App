@@ -8,12 +8,16 @@ import dev.langchain4j.model.chat.ChatLanguageModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.service.AiServices;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class AiAgentConfig {
+
+        private static final Logger log = LoggerFactory.getLogger(AiAgentConfig.class);
 
         @Value("${langchain4j.openai.api-key}")
         private String openAiApiKey;
@@ -26,25 +30,7 @@ public class AiAgentConfig {
 
         @jakarta.annotation.PostConstruct
         public void logApiKeyStatus() {
-                System.out.println("---------- AI CONFIG DEBUG ----------");
-                System.out.println("Initial AI Provider: " + initialProvider);
-                if (geminiApiKey != null) {
-                        System.out.println("Gemini API Key Length: " + geminiApiKey.trim().length());
-                        System.out.println("Gemini API Key Starts With: " + (geminiApiKey.trim().length() > 5
-                                        ? geminiApiKey.trim().substring(0, 5) + "..."
-                                        : "TOO SHORT"));
-                } else {
-                        System.out.println("Gemini API Key is NULL");
-                }
-
-                if (openAiApiKey != null) {
-                        System.out.println("OpenAI API Key Length: " + openAiApiKey.trim().length());
-                } else {
-                        System.out.println("OpenAI API Key is NULL");
-                }
-                System.out.println("Gemini Model Name: gemini-2.5-flash");
-                System.out.println("Initializing Gemini with model: gemini-2.5-flash");
-                System.out.println("-------------------------------------");
+                log.info("AI provider: {}", initialProvider);
         }
 
         @Bean

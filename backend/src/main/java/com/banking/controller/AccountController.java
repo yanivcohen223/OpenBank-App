@@ -204,8 +204,7 @@ public class AccountController {
             return ResponseEntity.ok(savedAccount);
 
         } catch (Exception e) {
-            e.printStackTrace();
-            logger.error("Failed to create account: " + e.getMessage(), e);
+            logger.error("Failed to create account: {}", e.getMessage(), e);
             return ResponseEntity.status(500).body("Internal Server Error: " + e.getMessage());
         }
     }

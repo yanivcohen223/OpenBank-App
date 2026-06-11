@@ -4,6 +4,8 @@ import com.banking.model.Payee;
 import com.banking.model.User;
 import com.banking.repository.PayeeRepository;
 import com.banking.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,6 +19,8 @@ import java.util.List;
 @CrossOrigin(origins = { "http://localhost:5173", "http://127.0.0.1:5173" }, allowedHeaders = "*")
 public class PayeeController {
 
+    private static final Logger log = LoggerFactory.getLogger(PayeeController.class);
+
     @Autowired
     private PayeeRepository payeeRepository;
 
@@ -25,7 +29,7 @@ public class PayeeController {
 
     @GetMapping
     public ResponseEntity<List<Payee>> getPayees() {
-        System.out.println("GET /api/payees called");
+        log.debug("GET /api/payees called");
         User user = getCurrentUser();
         if (user == null)
             return ResponseEntity.badRequest().build();
@@ -34,16 +38,16 @@ public class PayeeController {
 
     @PostMapping
     public ResponseEntity<Payee> addPayee(@RequestBody Payee payee) {
-        System.out.println("POST /api/payees called with payload: " + payee); // Debug logging
+        log.debug("POST /api/payees called with payload: {}", payee);
         User user = getCurrentUser();
         if (user == null) {
-            System.out.println("User not found or authenticated");
+            log.warn("User not found or authenticated");
             return ResponseEntity.badRequest().build();
         }
 
         payee.setUser(user);
         Payee saved = payeeRepository.save(payee);
-        System.out.println("Payee saved: " + saved.getId());
+        log.debug("Payee saved: {}", saved.getId());
         return ResponseEntity.ok(saved);
     }
 

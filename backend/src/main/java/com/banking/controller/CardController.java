@@ -8,6 +8,8 @@ import com.banking.model.User;
 import com.banking.repository.CardRepository;
 import com.banking.repository.UserRepository;
 import com.banking.service.CardService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,6 +32,8 @@ import java.util.stream.Collectors;
         RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE,
         RequestMethod.OPTIONS })
 public class CardController {
+
+    private static final Logger log = LoggerFactory.getLogger(CardController.class);
 
     @Autowired
     private CardRepository cardRepository;
@@ -162,7 +166,7 @@ public class CardController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         try {
-            System.out.println("CardController: Received limit update for card " + id + " to: " + payload.getLimit());
+            log.debug("CardController: Received limit update for card {} to: {}", id, payload.getLimit());
             cardService.updateCardLimit(id, payload.getLimit(), user.getId());
             return ResponseEntity.ok(payload.getLimit());
         } catch (RuntimeException e) {
