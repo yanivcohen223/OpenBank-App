@@ -35,5 +35,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
                         Transaction.TransactionType type,
                         java.time.LocalDateTime timestamp);
 
+        List<Transaction> findBySenderAccountNumberAndTypeAndTimestampAfterOrderByTimestampDesc(
+                        String senderAccountNumber,
+                        Transaction.TransactionType type,
+                        java.time.LocalDateTime timestamp,
+                        org.springframework.data.domain.Pageable pageable);
+
         List<Transaction> findByCardId(Long cardId);
 }

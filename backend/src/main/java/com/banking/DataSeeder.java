@@ -10,6 +10,7 @@ import com.banking.repository.UserRepository;
 import com.banking.service.AuthService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,10 @@ import java.util.HashSet;
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+
+    // Demo convenience default; override with ADMIN_SEED_PASSWORD in .env
+    @Value("${ADMIN_SEED_PASSWORD:AdminPass123!}")
+    private String adminSeedPassword;
 
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
@@ -68,7 +73,7 @@ public class DataSeeder implements CommandLineRunner {
             User admin = User.builder()
                     .fullName("System Admin")
                     .email("admin@bank.com")
-                    .password(passwordEncoder.encode("AdminPass123!"))
+                    .password(passwordEncoder.encode(adminSeedPassword))
                     .roles(new HashSet<>(Collections.singletonList(Role.ADMIN)))
                     .build();
             userRepository.save(admin);

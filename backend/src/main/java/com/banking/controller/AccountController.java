@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
+import java.security.SecureRandom;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -225,7 +225,7 @@ public class AccountController {
     }
 
     private String generateAccountNumber() {
-        Random random = new Random();
+        SecureRandom random = new SecureRandom();
         String number;
         do {
             number = String.format("%010d", random.nextLong(10000000000L)); // 10 digits

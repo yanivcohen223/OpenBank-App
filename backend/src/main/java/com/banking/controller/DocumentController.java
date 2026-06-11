@@ -27,7 +27,6 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/documents")
-@CrossOrigin(origins = { "http://localhost:5173", "http://127.0.0.1:5173" })
 public class DocumentController {
 
     private static final Logger log = LoggerFactory.getLogger(DocumentController.class);

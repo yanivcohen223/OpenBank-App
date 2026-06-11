@@ -16,7 +16,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/payees")
-@CrossOrigin(origins = { "http://localhost:5173", "http://127.0.0.1:5173" }, allowedHeaders = "*")
 public class PayeeController {
 
     private static final Logger log = LoggerFactory.getLogger(PayeeController.class);

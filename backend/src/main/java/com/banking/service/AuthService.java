@@ -128,7 +128,7 @@ public class AuthService {
 
         @SuppressWarnings("null")
         private String generateAccountNumber() {
-                java.util.Random random = new java.util.Random();
+                java.security.SecureRandom random = new java.security.SecureRandom();
                 String accountNumber;
                 do {
                         accountNumber = String.format("%010d", Math.abs(random.nextLong()) % 10000000000L);

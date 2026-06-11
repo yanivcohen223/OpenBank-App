@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
+import java.security.SecureRandom;
 
 @Service
 public class AccountService {
@@ -98,7 +98,7 @@ public class AccountService {
     }
 
     private String generateAccountNumber() {
-        Random random = new Random();
+        SecureRandom random = new SecureRandom();
         String number;
         do {
             number = String.format("%010d", Math.abs(random.nextLong()) % 10000000000L); // Ensure positive 10 digit

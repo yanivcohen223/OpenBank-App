@@ -19,7 +19,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
@@ -29,7 +28,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/transactions")
-@CrossOrigin(origins = { "http://localhost:5173", "http://127.0.0.1:5173" }, allowedHeaders = "*")
 @SuppressWarnings("null")
 public class TransactionController {
 
@@ -111,7 +109,9 @@ public class TransactionController {
     }
 
     @GetMapping("/history")
-    public List<Transaction> getRecentTransactions(@AuthenticationPrincipal UserDetails userDetails) {
+    public List<Transaction> getRecentTransactions(@AuthenticationPrincipal UserDetails userDetails,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "50") int size) {
         User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
         List<Account> accounts = accountRepository.findByUserId(user.getId());
 
@@ -125,10 +125,13 @@ public class TransactionController {
 
         log.debug("Searching transactions for Account: {} after {}", accNum, thirtyDaysAgo);
 
+        // Paged so the payload stays bounded as history grows; the response
+        // shape (a plain array) is unchanged for the frontend.
         return transactionRepository.findBySenderAccountNumberAndTypeAndTimestampAfterOrderByTimestampDesc(
                 accNum,
                 Transaction.TransactionType.TRANSFER,
-                thirtyDaysAgo);
+                thirtyDaysAgo,
+                org.springframework.data.domain.PageRequest.of(page, Math.min(size, 200)));
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/request-otp")
@@ -154,7 +157,7 @@ public class TransactionController {
         }
 
         // 3. יצירת קוד ה-OTP (6 ספרות)
-        String otp = String.format("%06d", new java.util.Random().nextInt(1000000));
+        String otp = String.format("%06d", new java.security.SecureRandom().nextInt(1000000));
         user.setOtpCode(otp);
         user.setOtpExpiry(java.time.LocalDateTime.now().plusMinutes(5));
         userRepository.save(user);

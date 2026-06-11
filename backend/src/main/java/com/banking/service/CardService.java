@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Random;
+import java.security.SecureRandom;
 
 @Service
 public class CardService {
@@ -66,8 +66,8 @@ public class CardService {
                 bin = "4580"; // VISA
         }
         String cardNumber = generateCardNumber(bin);
-        String cvv = String.format("%03d", new Random().nextInt(1000));
-        String pin = String.format("%04d", new Random().nextInt(10000));
+        String cvv = String.format("%03d", new SecureRandom().nextInt(1000));
+        String pin = String.format("%04d", new SecureRandom().nextInt(10000));
 
         Card card = Card.builder()
                 .cardNumber(cardNumber)
@@ -129,7 +129,7 @@ public class CardService {
     }
 
     private String generateCardNumber(String bin) {
-        Random random = new Random();
+        SecureRandom random = new SecureRandom();
         String cardNumber;
         do {
             StringBuilder sb = new StringBuilder(bin);
