@@ -10,14 +10,14 @@
 │  - Axios client     │         │  Controller → Service → Repo │
 │  - Context (Auth,   │         │                              │
 │    Theme, Privacy)  │         └──────┬───────┬───────┬───────┘
-└─────────────────────┘                │       │       │
-                                       ▼       ▼       ▼
-                                 PostgreSQL  MongoDB  External APIs
-                                 (accounts,  (docs,   - Polygon (stocks)
-                                  cards,      chat)   - OpenAI / Gemini (AI)
-                                  txns,               - Cloudinary / Firebase
-                                  users,                (file storage)
-                                  audit)              - SMTP (OTP mail)
+└─────────────────────┘                │               │
+                                       ▼               ▼
+                                 PostgreSQL      External APIs
+                                 (accounts,      - Polygon (stocks)
+                                  cards, txns,   - OpenAI / Gemini (AI)
+                                  users, docs    - Cloudinary / Firebase
+                                  metadata,        (file storage)
+                                  chat, audit)   - SMTP (OTP mail)
 
            ┌─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐
              PLANNED: Node.js Fraud Monitor service
@@ -33,8 +33,8 @@
 |--------------|----------------------------------------------------------------------|
 | `controller` | REST endpoints only — request/response mapping, no business logic    |
 | `service`    | Business logic, transactions, orchestration of external APIs         |
-| `repository` | Spring Data JPA (PostgreSQL) + Spring Data Mongo interfaces          |
-| `model`      | JPA entities, Mongo documents, enums                                 |
+| `repository` | Spring Data JPA (PostgreSQL) interfaces                              |
+| `model`      | JPA entities, enums                                                  |
 | `dto`        | API request/response shapes (decoupled from entities)                |
 | `security`   | JWT generation/validation, authentication filter, user details       |
 | `config`     | Security chain, CORS, Firebase, AI agent wiring                      |
@@ -52,7 +52,7 @@
 
 ## Key Decisions
 
-- **Polyglot persistence:** PostgreSQL holds transactional banking data (strong consistency); MongoDB holds document metadata and AI chat history (flexible schema, no joins needed).
+- **Single database (PostgreSQL):** The project originally used MongoDB Atlas for document metadata, but one small flat table did not justify a second datastore plus a cloud dependency at startup. Everything was consolidated into PostgreSQL — file *binaries* still live in Cloudinary / Firebase Storage; Postgres holds only their metadata.
 - **JWT (stateless) auth:** Token issued by `AuthService`, validated per-request in `JwtAuthenticationFilter`; frontend stores it and attaches it via an Axios request interceptor.
 - **Switchable AI provider:** `SwitchableChatLanguageModel` selects OpenAI or Gemini at runtime via the `ai.provider` property — vendor lock-in avoided.
 - **Secrets via `.env`:** Loaded at startup with dotenv-java and injected into Spring properties. `.env` and the Firebase service-account JSON live in `backend/` and are git-ignored; `.env.example` documents required keys.

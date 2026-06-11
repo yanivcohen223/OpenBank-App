@@ -21,7 +21,7 @@ banking-system/
 
 * **Frontend:** React 18 (Vite), Tailwind CSS, React Router, Axios, Recharts, Framer Motion.
 * **Backend:** Java 23, Spring Boot 3.4, Spring Security (JWT), Spring Data JPA, LangChain4j (OpenAI / Gemini).
-* **Data:** PostgreSQL (core banking), MongoDB (document metadata / chat), Cloudinary & Firebase Storage (files).
+* **Data:** PostgreSQL (all application data), Cloudinary & Firebase Storage (file binaries).
 * **Tools:** Maven (wrapper included), npm, Git.
 
 ## ✨ Key Features
@@ -39,7 +39,7 @@ banking-system/
 ### Prerequisites
 * Node.js & npm
 * JDK 23+
-* PostgreSQL (and MongoDB for document/chat features)
+* PostgreSQL
 
 ### 1. Database
 Create a PostgreSQL database named `banking_db`. The schema is managed by JPA (`ddl-auto=update`).
