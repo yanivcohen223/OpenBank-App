@@ -1,6 +1,11 @@
 package com.banking.service;
 
 import com.banking.dto.TransferRequest;
+import com.banking.exception.InsufficientFundsException;
+import com.banking.exception.InvalidOtpException;
+import com.banking.exception.InvalidTransferException;
+import com.banking.exception.ResourceNotFoundException;
+import com.banking.exception.UnauthorizedOperationException;
 import com.banking.model.Account;
 import com.banking.model.Transaction;
 import com.banking.model.User;
@@ -45,7 +50,7 @@ public class TransactionService {
         public void transfer(String senderEmail, TransferRequest request) {
                 // 1. שליפת המשתמש
                 User sender = userRepository.findByEmail(senderEmail)
-                                .orElseThrow(() -> new RuntimeException("User not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
                 // --- לוגיקת אימות (OTP) מעודכנת ---
                 boolean isAutoVerified = "AUTO_VERIFIED".equals(request.getOtpCode());
@@ -55,15 +60,15 @@ public class TransactionService {
                         log.debug("Performing standard OTP check for: {}", sender.getEmail());
 
                         if (sender.getOtpCode() == null || sender.getOtpExpiry() == null) {
-                                throw new RuntimeException("No active verification session found.");
+                                throw new InvalidOtpException("No active verification session found.");
                         }
 
                         if (sender.getOtpExpiry().isBefore(java.time.LocalDateTime.now())) {
-                                throw new RuntimeException("Verification code expired");
+                                throw new InvalidOtpException("Verification code expired");
                         }
 
                         if (!sender.getOtpCode().equals(request.getOtpCode())) {
-                                throw new RuntimeException("Invalid verification code");
+                                throw new InvalidOtpException("Invalid verification code");
                         }
 
                         // אופציונלי: איפוס הקוד לאחר שימוש מוצלח (למען האבטחה)
@@ -78,15 +83,15 @@ public class TransactionService {
                 Account senderAccount;
                 if (request.getSenderAccountNumber() != null && !request.getSenderAccountNumber().isEmpty()) {
                         senderAccount = accountRepository.findByAccountNumber(request.getSenderAccountNumber())
-                                        .orElseThrow(() -> new RuntimeException("Sender account not found"));
+                                        .orElseThrow(() -> new ResourceNotFoundException("Sender account not found"));
 
                         if (!senderAccount.getUser().getId().equals(sender.getId())) {
-                                throw new RuntimeException("Unauthorized transfer source");
+                                throw new UnauthorizedOperationException("Unauthorized transfer source");
                         }
                 } else {
                         senderAccount = accountRepository.findByUserId(sender.getId())
                                         .stream().findFirst()
-                                        .orElseThrow(() -> new RuntimeException("Sender account not found"));
+                                        .orElseThrow(() -> new ResourceNotFoundException("Sender account not found"));
                 }
 
                 // 3. זיהוי חשבון מקבל (לוגיקה גמישה: מספר חשבון/מייל/טלפון)
@@ -98,18 +103,18 @@ public class TransactionService {
                                 .or(() -> userRepository.findByPhoneNumber(identifier)
                                                 .flatMap(u -> accountRepository.findByUserId(u.getId()).stream()
                                                                 .findFirst()))
-                                .orElseThrow(() -> new RuntimeException(
+                                .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Receiver account not found for: " + identifier));
 
                 if (senderAccount.getAccountNumber().equals(receiverAccount.getAccountNumber())) {
-                        throw new RuntimeException("Cannot transfer to self");
+                        throw new InvalidTransferException("Cannot transfer to self");
                 }
 
                 // 4. בדיקת יתרה וביצוע העברה
                 if (senderAccount.getBalance().compareTo(request.getAmount()) < 0) {
                         auditLogService.log("TRANSFER_FAILED", senderEmail,
                                         "Insufficient funds for transfer to " + request.getReceiverAccountNumber());
-                        throw new RuntimeException("Insufficient funds");
+                        throw new InsufficientFundsException();
                 }
 
                 senderAccount.setBalance(senderAccount.getBalance().subtract(request.getAmount()));

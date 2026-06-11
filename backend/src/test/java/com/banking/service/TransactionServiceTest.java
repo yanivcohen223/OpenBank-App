@@ -1,6 +1,10 @@
 package com.banking.service;
 
 import com.banking.dto.TransferRequest;
+import com.banking.exception.InsufficientFundsException;
+import com.banking.exception.InvalidOtpException;
+import com.banking.exception.InvalidTransferException;
+import com.banking.exception.UnauthorizedOperationException;
 import com.banking.model.Account;
 import com.banking.model.Transaction;
 import com.banking.model.User;
@@ -123,7 +127,7 @@ public class TransactionServiceTest {
     void transfer_WithInsufficientFunds_ThrowsAndDoesNotMoveMoney() {
         stubAccounts();
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        InsufficientFundsException ex = assertThrows(InsufficientFundsException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("9999.00", "123456")));
 
         assertEquals("Insufficient funds", ex.getMessage());
@@ -137,7 +141,7 @@ public class TransactionServiceTest {
     void transfer_WithInvalidOtp_Throws() {
         when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        InvalidOtpException ex = assertThrows(InvalidOtpException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("10.00", "000000")));
 
         assertEquals("Invalid verification code", ex.getMessage());
@@ -149,7 +153,7 @@ public class TransactionServiceTest {
         sender.setOtpExpiry(LocalDateTime.now().minusMinutes(1));
         when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        InvalidOtpException ex = assertThrows(InvalidOtpException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("10.00", "123456")));
 
         assertEquals("Verification code expired", ex.getMessage());
@@ -162,7 +166,7 @@ public class TransactionServiceTest {
         sender.setOtpExpiry(null);
         when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        InvalidOtpException ex = assertThrows(InvalidOtpException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("10.00", "123456")));
 
         assertEquals("No active verification session found.", ex.getMessage());
@@ -192,7 +196,7 @@ public class TransactionServiceTest {
                 .otpCode("123456")
                 .build();
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        InvalidTransferException ex = assertThrows(InvalidTransferException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, selfTransfer));
 
         assertEquals("Cannot transfer to self", ex.getMessage());
@@ -209,7 +213,7 @@ public class TransactionServiceTest {
         when(userRepository.findByEmail(SENDER_EMAIL)).thenReturn(Optional.of(sender));
         when(accountRepository.findByAccountNumber("1111111111")).thenReturn(Optional.of(foreignAccount));
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        UnauthorizedOperationException ex = assertThrows(UnauthorizedOperationException.class,
                 () -> transactionService.transfer(SENDER_EMAIL, request("10.00", "123456")));
 
         assertEquals("Unauthorized transfer source", ex.getMessage());

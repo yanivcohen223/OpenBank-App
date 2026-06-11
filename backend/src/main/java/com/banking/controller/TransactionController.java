@@ -104,15 +104,10 @@ public class TransactionController {
     @org.springframework.web.bind.annotation.PostMapping("/transfer")
     public ResponseEntity<?> transfer(@AuthenticationPrincipal UserDetails userDetails,
             @org.springframework.web.bind.annotation.RequestBody com.banking.dto.TransferRequest request) {
-        try {
-            transactionService.transfer(userDetails.getUsername(), request);
-            return ResponseEntity.ok("Transfer successful");
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            log.error("Transfer failed", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Transfer failed");
-        }
+        // Business failures (insufficient funds, bad OTP, ...) are domain
+        // exceptions mapped to proper statuses by GlobalExceptionHandler.
+        transactionService.transfer(userDetails.getUsername(), request);
+        return ResponseEntity.ok("Transfer successful");
     }
 
     @GetMapping("/history")
