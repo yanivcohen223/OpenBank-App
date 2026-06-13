@@ -21,6 +21,10 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashSet;
 
+/**
+ * Registration and login flows: creates new users with a zero-balance
+ * checking account, authenticates credentials, and issues JWTs.
+ */
 @Service
 public class AuthService {
 

@@ -1,3 +1,5 @@
+// Stats panel for a selected holding (position weight, P&L) plus a mock
+// market-session countdown timer.
 import React, { useState, useEffect } from 'react';
 import { Target, TrendingUp, TrendingDown, Clock } from 'lucide-react';
 

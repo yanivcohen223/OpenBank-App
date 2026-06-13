@@ -17,6 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * REST endpoints for the AI investment assistant: managing chat conversations
+ * and messages, relaying prompts to the LLM, and switching the active model
+ * provider at runtime.
+ */
 @RestController
 @RequestMapping("/api/ai")
 public class AiController {

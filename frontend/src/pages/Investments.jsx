@@ -1,3 +1,5 @@
+// Investments page: portfolio overview (holdings, P&L, allocation chart),
+// buy/sell order form, and the AI investment-advisor chat.
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';

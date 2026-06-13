@@ -1,3 +1,4 @@
+// Public landing page: static marketing content with links into login/register.
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Globe, Smartphone, ArrowRight } from 'lucide-react';

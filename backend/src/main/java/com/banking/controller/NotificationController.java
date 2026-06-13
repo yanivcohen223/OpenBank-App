@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * REST endpoints for the user's in-app notifications: listing them
+ * and marking individual ones as read.
+ */
 @RestController
 @RequestMapping("/api/notifications")
 public class NotificationController {

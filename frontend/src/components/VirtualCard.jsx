@@ -1,3 +1,4 @@
+// Presentational gradient "credit card" tile showing name, masked number, and balance.
 import React from 'react';
 import { Wifi } from 'lucide-react';
 

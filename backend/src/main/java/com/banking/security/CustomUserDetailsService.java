@@ -6,6 +6,10 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+/**
+ * Adapts our User entity to Spring Security: loads users by email,
+ * which serves as the username throughout the app.
+ */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
 

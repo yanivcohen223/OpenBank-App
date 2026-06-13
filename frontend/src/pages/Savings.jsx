@@ -1,3 +1,5 @@
+// Savings page: savings accounts with goal tracking, growth projection
+// chart, and deposit/withdraw actions.
 import React, { useState, useEffect } from 'react';
 import {
     PiggyBank, ArrowRight, TrendingUp, DollarSign,

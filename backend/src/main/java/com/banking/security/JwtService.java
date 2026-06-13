@@ -15,6 +15,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+/**
+ * Issues and validates HS256-signed JWTs: builds tokens with the user's
+ * roles as claims, and extracts/verifies subject and expiry on requests.
+ */
 @Service
 public class JwtService {
 
@@ -74,6 +78,7 @@ public class JwtService {
                 .getBody();
     }
 
+    // The configured secret is Base64-encoded; decode it into an HMAC signing key.
     private Key getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);

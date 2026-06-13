@@ -16,6 +16,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.security.SecureRandom;
 
+/**
+ * Card business logic: issuing (with a 4-card limit), freeze/unfreeze,
+ * cancellation, spending-limit updates, and monthly-spending calculation.
+ */
 @Service
 public class CardService {
 
@@ -51,6 +55,7 @@ public class CardService {
             throw new RuntimeException("Account does not belong to user");
         }
 
+        // BIN prefix determines the card network shown on the generated number.
         String bin;
         switch (type) {
             case MASTERCARD:
@@ -85,6 +90,7 @@ public class CardService {
         return cardRepository.save(card);
     }
 
+    // Monthly spending isn't stored — it's computed on the fly from this month's transactions per card.
     @SuppressWarnings("null")
     public List<Card> getUserCards(Long userId) {
         List<Card> cards = cardRepository.findByAccount_User_Id(userId);

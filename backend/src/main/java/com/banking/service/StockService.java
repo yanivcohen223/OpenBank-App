@@ -15,6 +15,12 @@ import java.util.HashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.time.Instant;
 
+/**
+ * Market data from the Polygon.io API: single prices (with crypto ticker
+ * mapping), index trends, and a small random snapshot of major stocks.
+ * Results are cached in memory for 5 minutes to stay under rate limits,
+ * and the cache doubles as a fallback when the API errors out.
+ */
 @Service
 public class StockService {
 
@@ -27,6 +33,7 @@ public class StockService {
     private final Map<String, CachedPrice> priceCache = new ConcurrentHashMap<>();
     private static final long CACHE_DURATION_MS = 300000; // 5 minutes
 
+    // Simple value holder for the price cache: last known price + when it was fetched.
     private static class CachedPrice {
         double price;
         long timestamp;

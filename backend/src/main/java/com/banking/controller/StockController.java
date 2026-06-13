@@ -6,6 +6,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST endpoints for market data: a snapshot of tracked tickers and
+ * a single-symbol price lookup, backed by StockService's cached feed.
+ */
 @RestController
 @RequestMapping("/api/stocks")
 public class StockController {

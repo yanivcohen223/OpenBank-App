@@ -25,6 +25,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * Spring Security setup: stateless JWT authentication (no sessions, no CSRF),
+ * public auth/swagger endpoints, ADMIN-gated /admin routes, and CORS rules.
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -37,6 +41,7 @@ public class SecurityConfig {
         this.userDetailsService = userDetailsService;
     }
 
+    // Route rules: auth + API docs are public, /admin needs the ADMIN role, everything else needs a valid JWT.
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource)
             throws Exception {

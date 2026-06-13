@@ -2,6 +2,11 @@ package com.banking.service;
 
 import dev.langchain4j.service.SystemMessage;
 
+/**
+ * LangChain4j AI-service interface for the investment chat assistant; the
+ * system prompt instructs the model to use the price tools and to append a
+ * structured trade-suggestion JSON block when recommending a trade.
+ */
 // @AiService annotation removed; bean created in AiAgentConfig
 public interface InvestmentAdvisor {
 

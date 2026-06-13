@@ -14,6 +14,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.security.SecureRandom;
 
+/**
+ * Account lifecycle logic: lazy creation of a default checking account,
+ * and account closure with a balance sweep into the user's checking account.
+ */
 @Service
 public class AccountService {
 
@@ -68,6 +72,7 @@ public class AccountService {
 
         String message = "Account closed successfully.";
 
+        // Any remaining balance is swept into another checking account (recorded as a transfer) before deletion.
         if (account.getBalance().compareTo(BigDecimal.ZERO) > 0) {
             Account targetAccount = userAccounts.stream()
                     .filter(a -> a.getType() == AccountType.CHECKING && !a.getId().equals(account.getId()))
@@ -97,6 +102,7 @@ public class AccountService {
         return message;
     }
 
+    // Generates a random 10-digit account number, retrying until unique.
     private String generateAccountNumber() {
         SecureRandom random = new SecureRandom();
         String number;

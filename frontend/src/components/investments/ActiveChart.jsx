@@ -1,3 +1,5 @@
+// Price chart for a selected asset with timeframe switching. Data is
+// mock-generated client-side (no historical price API wired up).
 import React, { useState, useEffect } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 

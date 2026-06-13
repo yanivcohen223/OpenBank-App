@@ -1,3 +1,5 @@
+// Accounts page: lists the user's accounts and handles opening new ones
+// (type, currency, optional initial deposit), linking, and closing.
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wallet, MoreHorizontal, Plus, ShieldCheck, ArrowRight, X, Trash2, CreditCard, ChevronDown, Building, Briefcase, Globe, Users } from 'lucide-react';
@@ -130,6 +132,7 @@ const Accounts = () => {
     const [withdrawAmount, setWithdrawAmount] = useState('');
     const [withdrawLoading, setWithdrawLoading] = useState(false);
 
+    // "Deposit" is really an internal transfer: jump to the Transfers page preloaded with this account as target.
     const handleDeposit = (acc) => {
         navigate('/transfers', {
             state: {

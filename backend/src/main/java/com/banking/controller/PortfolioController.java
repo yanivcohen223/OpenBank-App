@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.Map;
 
+/**
+ * REST endpoints for the user's investment portfolio: a holdings/value
+ * summary plus buy and sell orders. Buys are dollar-amount based while
+ * sells are share-quantity based (see the inner TradeRequest payload).
+ */
 @RestController
 @RequestMapping("/api/portfolio")
 @SuppressWarnings("null")

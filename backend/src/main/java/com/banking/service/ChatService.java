@@ -13,6 +13,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Persistence for AI chat: conversations and their messages, always
+ * scoped to the owning user.
+ */
 @Service
 @Transactional
 public class ChatService {
@@ -48,6 +52,7 @@ public class ChatService {
         return conversationRepository.findByUserIdOrderByStartedAtDesc(userId);
     }
 
+    // Doubles as the ownership check — every read/write path goes through here.
     public ChatConversation getConversation(Long conversationId, Long userId) {
         ChatConversation conversation = conversationRepository.findById(conversationId)
                 .orElseThrow(() -> new RuntimeException("Conversation not found"));

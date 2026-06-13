@@ -1,3 +1,5 @@
+// React error boundary: catches render errors in its subtree and shows a
+// recoverable fallback instead of crashing the whole app.
 import React from 'react';
 
 class ErrorBoundary extends React.Component {

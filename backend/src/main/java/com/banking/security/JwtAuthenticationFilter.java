@@ -15,6 +15,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/**
+ * Once-per-request filter that reads the Authorization: Bearer header,
+ * validates the JWT, and populates the SecurityContext so downstream
+ * code sees an authenticated user.
+ */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -32,6 +37,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
 
+        // CORS preflights and the public /auth endpoints pass through without token checks.
         if (request.getMethod().equals("OPTIONS")) {
             filterChain.doFilter(request, response);
             return;

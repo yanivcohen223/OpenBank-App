@@ -1,3 +1,5 @@
+// Registration form logic: Zod validation (incl. Israeli ID checksum and the
+// backend-matching password rule), field state, and submission via AuthContext.
 import { useState, useCallback } from 'react';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext';

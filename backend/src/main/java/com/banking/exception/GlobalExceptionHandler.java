@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Maps exceptions to consistent HTTP responses across all controllers:
+ * domain BusinessExceptions carry their own status, validation failures
+ * return field-level messages, and anything unexpected becomes a logged 500.
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

@@ -27,6 +27,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * REST endpoints for the user's payment cards: listing, issuing, freezing,
+ * spending-limit updates, cancellation, and per-card transaction history.
+ */
 @RestController
 @RequestMapping("/api/cards")
 public class CardController {
@@ -97,6 +101,7 @@ public class CardController {
                 card.getAccount().getId());
     }
 
+    // New cards are linked to the user's first account; type defaults to VISA when no body is sent.
     @PostMapping
     public CardDTO createCard(@RequestBody(required = false) CreateCardRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -172,6 +177,7 @@ public class CardController {
         }
     }
 
+    // DELETE is an alias for cancel: cards are soft-canceled, never removed from the database.
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteCard(@PathVariable Long id) {
         return cancelCard(id);
@@ -195,6 +201,7 @@ public class CardController {
         }
     }
 
+    // "Card transactions" are really the linked account's transactions (sent or received).
     @GetMapping("/{id}/transactions")
     public ResponseEntity<?> getCardTransactions(@PathVariable Long id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

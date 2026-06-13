@@ -1,3 +1,5 @@
+// App shell: defines the public and protected route trees, wires the global
+// providers (auth, theme, privacy), and applies the dashboard layout with sidebar.
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -24,6 +26,7 @@ import History from './pages/History';
 import Savings from './pages/Savings';
 import Investments from './pages/Investments';
 
+// Gate: waits for the auth check, then redirects unauthenticated users to /login.
 const ProtectedRoute = ({ children }) => {
     const { user, loading } = useAuth();
     if (loading) return null;
@@ -31,6 +34,7 @@ const ProtectedRoute = ({ children }) => {
     return children;
 };
 
+// Gate: same as ProtectedRoute but also requires the ADMIN role.
 const AdminRoute = ({ children }) => {
     const { user, loading } = useAuth();
     if (loading) return null;

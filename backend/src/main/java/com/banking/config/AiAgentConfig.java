@@ -14,6 +14,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Wires the LangChain4j beans: a runtime-switchable OpenAI/Gemini chat model
+ * and the InvestmentAdvisor AI service with its tools and rolling chat memory.
+ */
 @Configuration
 public class AiAgentConfig {
 

@@ -9,6 +9,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
+/**
+ * Tool functions the AI advisor can call during a chat: portfolio summary
+ * and live price lookups.
+ */
 @Component
 public class InvestmentTools {
 
@@ -23,6 +27,7 @@ public class InvestmentTools {
         this.userRepository = userRepository;
     }
 
+    // The tool runs inside the caller's request, so the user is resolved from the SecurityContext, not a parameter.
     @Tool("Get the current user's portfolio summary, including assets, total value, and cash balance.")
     public String getPortfolioSummary() {
         try {

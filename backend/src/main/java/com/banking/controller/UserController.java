@@ -21,6 +21,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * User-centric REST endpoints: dashboard aggregation (primary account,
+ * recent activity), full transaction history across all accounts,
+ * transfers, and profile updates.
+ */
 @RestController
 @RequestMapping("/api/user")
 public class UserController {

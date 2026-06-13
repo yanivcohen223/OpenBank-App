@@ -19,6 +19,10 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashSet;
 
+/**
+ * Startup seeder: backfills missing card fields, then (on an empty database)
+ * creates the demo admin and users with their accounts.
+ */
 @Component
 public class DataSeeder implements CommandLineRunner {
 

@@ -9,6 +9,11 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
+/**
+ * A ChatLanguageModel facade that delegates to either the OpenAI or Gemini
+ * model and lets the active provider be switched at runtime (volatile flag,
+ * toggled via the /api/ai/provider endpoint).
+ */
 public class SwitchableChatLanguageModel implements ChatLanguageModel {
 
     private static final Logger log = LoggerFactory.getLogger(SwitchableChatLanguageModel.class);

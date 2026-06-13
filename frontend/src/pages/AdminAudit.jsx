@@ -1,3 +1,4 @@
+// Admin-only page: displays the backend audit log trail (logins, transfers, etc.).
 import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import api from '../api/api';

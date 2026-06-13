@@ -14,6 +14,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * REST endpoints for the user's saved payees (frequent transfer recipients):
+ * listing and adding.
+ */
 @RestController
 @RequestMapping("/api/payees")
 public class PayeeController {

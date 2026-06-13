@@ -1,3 +1,5 @@
+// Register page: multi-field signup form driven by the useRegistration hook
+// (validation, identity type toggle, submission).
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock, Mail, User, ArrowRight, ShieldCheck, Check, Fingerprint, MapPin, Phone } from 'lucide-react';

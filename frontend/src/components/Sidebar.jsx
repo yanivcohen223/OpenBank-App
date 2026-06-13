@@ -1,3 +1,5 @@
+// Main navigation sidebar for the dashboard: nav links, logout, and an
+// admin-only entry. Slides in as a drawer on mobile.
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, CreditCard, Wallet, Settings, LogOut, Globe, X, History, PiggyBank, FileText, TrendingUp } from 'lucide-react';

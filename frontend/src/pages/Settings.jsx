@@ -1,3 +1,5 @@
+// Settings page: profile editing (with OTP-verified change requests),
+// security options, theme/privacy toggles, and session info.
 import React, { useState } from 'react';
 import {
     Bell, Shield, User, Smartphone, Moon, Sun, LogOut, ChevronRight, Check,
@@ -72,6 +74,7 @@ const Settings = () => {
         setIsOtpOpen(true);
     };
 
+    // After OTP success, routes the queued change to the right handler: password change vs. profile-field request.
     const handleVerifyUpdate = async (code) => {
         const isValid = await otp.verifyOTP(code);
         if (isValid && pendingUpdate) {

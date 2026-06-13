@@ -1,3 +1,5 @@
+// Price tag with a live/delayed indicator (based on the data timestamp) and
+// crypto-vs-stock decimal precision.
 import React from 'react';
 import { Wifi, AlertTriangle, Info } from 'lucide-react';
 

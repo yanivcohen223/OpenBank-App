@@ -11,6 +11,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Public authentication endpoints: user registration and login,
+ * both returning a JWT for subsequent requests.
+ */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

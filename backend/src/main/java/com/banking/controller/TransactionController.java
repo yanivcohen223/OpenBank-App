@@ -26,6 +26,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST endpoints for transactions: spending-by-category summary, per-card
+ * history, transfers, the recent outgoing-transfer feed, and OTP delivery
+ * (email or simulated SMS) used to verify transfers.
+ */
 @RestController
 @RequestMapping("/api/transactions")
 @SuppressWarnings("null")

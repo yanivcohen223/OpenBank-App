@@ -6,6 +6,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+/**
+ * Writes timestamped audit trail entries (action, user, details) for
+ * security-relevant events like logins and transfers.
+ */
 @Service
 public class AuditLogService {
 

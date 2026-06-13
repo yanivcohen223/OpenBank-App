@@ -13,6 +13,10 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Cloudinary-backed file storage: uploads user documents and generated
+ * PDFs, returning their public URLs. Configured via CLOUDINARY_URL.
+ */
 @Service
 public class FileStorageService {
 

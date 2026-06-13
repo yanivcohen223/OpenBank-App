@@ -25,6 +25,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * REST endpoints for user documents: upload to cloud storage, listing,
+ * download (via redirect), and on-demand PDF account statement generation.
+ */
 @RestController
 @RequestMapping("/api/documents")
 public class DocumentController {
@@ -98,6 +102,7 @@ public class DocumentController {
         return ResponseEntity.status(302).header("Location", doc.getFileUrl()).build();
     }
 
+    // Builds a PDF statement across all the user's accounts, archives a copy in storage, and streams it back.
     @GetMapping("/statement/pdf")
     public ResponseEntity<byte[]> generateStatement() {
         User user = getAuthenticatedUser();

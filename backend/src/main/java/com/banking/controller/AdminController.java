@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/**
+ * Admin-only REST endpoints; currently exposes the audit log trail for review.
+ */
 @RestController
 @RequestMapping("/admin")
 public class AdminController {

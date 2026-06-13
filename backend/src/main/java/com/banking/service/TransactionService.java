@@ -23,6 +23,12 @@ import java.util.List;
 
 import java.time.LocalDateTime;
 
+/**
+ * Money-movement logic: transfers between accounts with server-side OTP
+ * policy (external transfers require a verified code, transfers between a
+ * user's own accounts don't) and pessimistic row locks to prevent lost
+ * updates under concurrent transfers.
+ */
 @Service
 public class TransactionService {
 

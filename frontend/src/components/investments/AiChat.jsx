@@ -1,3 +1,5 @@
+// Floating AI investment-advisor chat: multi-session history persisted in
+// localStorage, message send/receive via the backend, and trade suggestions.
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Send, Bot, User, Loader2, Sparkles, TrendingUp, ShieldAlert, Plus, MessageSquare, ChevronRight, History, Minus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';

@@ -18,6 +18,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+/**
+ * Renders a user's transactions into a monthly bank statement PDF using iText.
+ */
 @Service
 public class PdfGenerationService {
 

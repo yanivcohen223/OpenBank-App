@@ -23,6 +23,11 @@ import java.security.SecureRandom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * REST endpoints for managing the authenticated user's bank accounts:
+ * listing, opening (including linking an existing account and funding an
+ * initial deposit from the main checking account), and closing.
+ */
 @RestController
 @RequestMapping("/api/accounts")
 public class AccountController {
@@ -224,6 +229,7 @@ public class AccountController {
         }
     }
 
+    // Generates a random 10-digit account number, retrying until it doesn't collide with an existing one.
     private String generateAccountNumber() {
         SecureRandom random = new SecureRandom();
         String number;

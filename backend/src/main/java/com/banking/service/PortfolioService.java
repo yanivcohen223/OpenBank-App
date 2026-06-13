@@ -16,6 +16,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Investment portfolio logic: summary with live prices and P&L, dollar-based
+ * buys (quantity derived from price) and share-based sells, with the cash leg
+ * recorded against the user's investment account.
+ */
 @Service
 @Transactional
 @SuppressWarnings("null")
@@ -198,6 +203,7 @@ public class PortfolioService {
         }
     }
 
+    // Cash settles against the INVESTMENT account, falling back to CHECKING if the user has none.
     private Account getInvestmentAccount(Long userId) {
         return accountRepository.findByUserId(userId).stream()
                 .filter(a -> "INVESTMENT".equals(a.getType().name()))
