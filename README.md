@@ -1,4 +1,4 @@
-# Banking System 🏦
+# Banking System 
 
 A full-stack banking app I built as a personal project. It started as a simple
 login/dashboard exercise and grew into something much bigger - accounts, cards,
