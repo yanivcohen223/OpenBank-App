@@ -1,3 +1,5 @@
+// Privacy mode: a global toggle that masks/blurs sensitive values (balances,
+// account numbers) everywhere via the mask() helper and blurClass.
 import React, { createContext, useContext, useState } from 'react';
 
 const PrivacyContext = createContext();

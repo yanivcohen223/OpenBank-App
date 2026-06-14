@@ -1,3 +1,5 @@
+// Auth state for the whole app: login/register/logout against the backend,
+// with the JWT and user info persisted in localStorage across reloads.
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import api from '../api/api';
 

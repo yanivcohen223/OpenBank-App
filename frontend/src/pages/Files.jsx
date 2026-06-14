@@ -1,3 +1,5 @@
+// Files page: document vault — upload, search, download user documents and
+// generate PDF account statements.
 import React, { useState, useEffect, useRef } from 'react';
 import api from '../api/api';
 import {

@@ -1,3 +1,6 @@
+// Aggregates everything the Settings page needs: profile data and pending
+// change requests, security toggles and score, theme/privacy switches, and
+// online status.
 import { useState, useEffect, useCallback } from 'react';
 import api from '../api/api';
 import { useAuth } from '../context/AuthContext';

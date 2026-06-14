@@ -1,3 +1,5 @@
+// Buy/sell order form: BUY is entered as a dollar amount (shares derived),
+// SELL as a share quantity, with live cost/fee/buying-power estimates.
 import React, { useState, useEffect } from 'react';
 import { DollarSign, Clock, AlertCircle, ArrowRight, Zap } from 'lucide-react';
 

@@ -1,9 +1,54 @@
+// Register page: multi-field signup form driven by the useRegistration hook
+// (validation, identity type toggle, submission).
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock, Mail, User, ArrowRight, ShieldCheck, Check, Fingerprint, MapPin, Phone } from 'lucide-react';
 import useRegistration from '../hooks/useRegistration';
 import { useTheme } from '../context/ThemeContext';
 import { motion, AnimatePresence } from 'framer-motion';
+
+// Defined outside Register so React keeps the same component identity across
+// re-renders; defining it inside caused the input to remount (and lose focus)
+// on every keystroke.
+const InputField = ({ label, name, type = "text", icon: Icon, placeholder, required = false, value, onChange, error }) => (
+    <div className="relative group">
+        <div className="absolute left-3 top-3.5 text-slate-400 group-focus-within:text-brand-600 transition-colors pointer-events-none">
+            {Icon && <Icon size={18} />}
+        </div>
+        <input
+            type={type}
+            name={name}
+            value={value}
+            onChange={onChange}
+            className={`peer w-full pl-10 pr-4 pt-5 pb-1.5 bg-white border rounded-xl text-sm font-medium text-slate-900 placeholder-transparent focus:outline-none focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm
+            ${error
+                    ? 'border-red-300 focus:border-red-500'
+                    : 'border-slate-200 focus:border-brand-600 hover:border-slate-300'}`}
+            placeholder={placeholder}
+            id={name}
+        />
+        <label
+            htmlFor={name}
+            className={`absolute left-10 top-1.5 text-[10px] uppercase tracking-wide font-bold text-slate-500 transition-all
+            peer-placeholder-shown:text-xs peer-placeholder-shown:top-3.5 peer-placeholder-shown:font-normal peer-placeholder-shown:text-slate-400
+            peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:font-bold peer-focus:text-brand-600`}
+        >
+            {label} {required && <span className="text-red-500">*</span>}
+        </label>
+        <AnimatePresence>
+            {error && (
+                <motion.span
+                    initial={{ opacity: 0, x: 10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    className="absolute right-3 top-3.5 text-xs text-red-500 font-bold"
+                >
+                    !
+                </motion.span>
+            )}
+        </AnimatePresence>
+    </div>
+);
 
 const Register = () => {
     const { isDark } = useTheme();
@@ -21,6 +66,7 @@ const Register = () => {
     // Password criteria check for UI
     const [criteria, setCriteria] = useState({
         length: false,
+        uppercase: false,
         number: false,
         special: false
     });
@@ -28,16 +74,18 @@ const Register = () => {
     useEffect(() => {
         let score = 0;
         const pass = formData.password;
+        // Mirrors the registration rules (frontend zod schema + backend pattern)
         const newCriteria = {
             length: pass.length >= 8,
+            uppercase: /[A-Z]/.test(pass),
             number: /\d/.test(pass),
-            special: /[!@#$%^&*(),.?":{}|<>]/.test(pass)
+            special: /[!@#$&*]/.test(pass)
         };
         setCriteria(newCriteria);
         if (newCriteria.length) score += 1;
+        if (newCriteria.uppercase) score += 1;
         if (newCriteria.number) score += 1;
-        if (newCriteria.special) score += 2;
-        if (score > 4) score = 4;
+        if (newCriteria.special) score += 1;
         setPwdStrength(score);
     }, [formData.password]);
 
@@ -54,45 +102,12 @@ const Register = () => {
         submitRegistration();
     };
 
-    const InputField = ({ label, name, type = "text", icon: Icon, placeholder, required = false }) => (
-        <div className="relative group">
-            <div className="absolute left-3 top-3.5 text-slate-400 group-focus-within:text-brand-600 transition-colors pointer-events-none">
-                {Icon && <Icon size={18} />}
-            </div>
-            <input
-                type={type}
-                name={name}
-                value={formData[name]}
-                onChange={handleChange}
-                className={`peer w-full pl-10 pr-4 pt-5 pb-1.5 bg-white border rounded-xl text-sm font-medium text-slate-900 placeholder-transparent focus:outline-none focus:ring-4 focus:ring-brand-500/10 transition-all shadow-sm
-                ${errors[name]
-                        ? 'border-red-300 focus:border-red-500'
-                        : 'border-slate-200 focus:border-brand-600 hover:border-slate-300'}`}
-                placeholder={placeholder}
-                id={name}
-            />
-            <label
-                htmlFor={name}
-                className={`absolute left-10 top-1.5 text-[10px] uppercase tracking-wide font-bold text-slate-500 transition-all
-                peer-placeholder-shown:text-xs peer-placeholder-shown:top-3.5 peer-placeholder-shown:font-normal peer-placeholder-shown:text-slate-400
-                peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:font-bold peer-focus:text-brand-600`}
-            >
-                {label} {required && <span className="text-red-500">*</span>}
-            </label>
-            <AnimatePresence>
-                {errors[name] && (
-                    <motion.span
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        className="absolute right-3 top-3.5 text-xs text-red-500 font-bold"
-                    >
-                        !
-                    </motion.span>
-                )}
-            </AnimatePresence>
-        </div>
-    );
+    const fieldProps = (name) => ({
+        name,
+        value: formData[name],
+        onChange: handleChange,
+        error: errors[name]
+    });
 
     return (
         <div className="min-h-screen w-full flex items-center justify-center bg-[#FDFDFD] font-sans transition-colors duration-300 p-4 lg:p-8">
@@ -147,7 +162,7 @@ const Register = () => {
 
                             <InputField
                                 label="Full Name"
-                                name="fullName"
+                                {...fieldProps('fullName')}
                                 icon={User}
                                 placeholder="John Doe"
                                 required
@@ -155,7 +170,7 @@ const Register = () => {
 
                             <InputField
                                 label="Email Address"
-                                name="email"
+                                {...fieldProps('email')}
                                 type="email"
                                 icon={Mail}
                                 placeholder="name@company.com"
@@ -163,18 +178,18 @@ const Register = () => {
                             />
 
                             {/* Identity Toggle - Segmented Control */}
-                            <div className="p-1 bg-blue-600 bg-blue-600 rounded-xl flex">
+                            <div className="p-1 bg-blue-600 rounded-xl flex">
                                 <button
                                     type="button"
                                     onClick={() => handleSelectChange('identityType', 'id')}
-                                    className={`flex-1 py-1.5  text-white text-xs font-bold rounded-lg transition-all ${formData.identityType === 'id' ? 'bg-white dark:bg-slate-50 text-brand-600 dark:text-black shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${formData.identityType === 'id' ? 'bg-white text-blue-600 shadow-sm' : 'text-white/80 hover:text-white'}`}
                                 >
                                     National ID
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => handleSelectChange('identityType', 'passport')}
-                                    className={`flex-1 py-1.5 text-xs text-white font-bold rounded-lg transition-all ${formData.identityType === 'passport' ? 'bg-white dark:bg-slate-50 text-brand-600 dark:text-black shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all ${formData.identityType === 'passport' ? 'bg-white text-blue-600 shadow-sm' : 'text-white/80 hover:text-white'}`}
                                 >
                                     Passport
                                 </button>
@@ -182,7 +197,7 @@ const Register = () => {
                             <div className="-mt-2">
                                 <InputField
                                     label={formData.identityType === 'id' ? "ID Number" : "Passport Number"}
-                                    name="identityNumber"
+                                    {...fieldProps('identityNumber')}
                                     icon={Fingerprint}
                                     placeholder={formData.identityType === 'id' ? "000000000" : "A12345678"}
                                 />
@@ -191,14 +206,14 @@ const Register = () => {
                             <div className="grid grid-cols-2 gap-3">
                                 <InputField
                                     label="Phone"
-                                    name="phoneNumber"
+                                    {...fieldProps('phoneNumber')}
                                     type="tel"
                                     icon={Phone}
                                     placeholder="+1 555 000"
                                 />
                                 <InputField
                                     label="Address"
-                                    name="address"
+                                    {...fieldProps('address')}
                                     icon={MapPin}
                                     placeholder="City, Street"
                                 />
@@ -207,7 +222,7 @@ const Register = () => {
                             <div>
                                 <InputField
                                     label="Password"
-                                    name="password"
+                                    {...fieldProps('password')}
                                     type="password"
                                     icon={Lock}
                                     placeholder="Create password"

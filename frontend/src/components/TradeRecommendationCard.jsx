@@ -1,3 +1,5 @@
+// Inline card shown in the AI chat when the advisor suggests a trade,
+// with a one-click execute action.
 import React from 'react';
 import { TrendingUp, CheckCircle, X } from 'lucide-react';
 

@@ -1,3 +1,5 @@
+// Reusable 6-digit OTP entry modal: per-digit inputs with auto-advance,
+// backspace navigation, paste-to-distribute, and a resend timer.
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShieldCheck, Timer, ArrowRight, Loader } from 'lucide-react';
@@ -38,6 +40,7 @@ const OTPVerificationModal = ({ isOpen, onClose, onResend, onVerify, timeLeft, i
         }
     };
 
+    // Spread a pasted code across the six boxes and focus the next empty one.
     const handlePaste = (e) => {
         e.preventDefault();
         const pastedData = e.clipboardData.getData('text').slice(0, 6).split('');

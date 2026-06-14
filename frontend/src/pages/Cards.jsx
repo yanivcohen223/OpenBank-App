@@ -1,3 +1,5 @@
+// Cards page: card carousel with freeze/cancel/limit controls, secure
+// reveal of card details, and the linked account's recent transactions.
 import React, { useState, useEffect } from 'react';
 import {
     CreditCard, Plus, Eye, EyeOff, ShieldCheck,
@@ -226,6 +228,7 @@ const Cards = () => {
         setPendingRevealType(null);
     };
 
+    // Two-step reveal: revealing the card number or PIN first requires confirming in a modal.
     const handleInitiateReveal = (type) => {
         setPendingRevealType(type);
         setIsConfirmModalOpen(true);

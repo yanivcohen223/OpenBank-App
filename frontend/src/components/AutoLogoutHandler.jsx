@@ -1,4 +1,6 @@
 
+// Invisible session guard: logs the user out after 15 minutes of inactivity.
+// Any mouse/key/scroll/touch activity resets the idle timer.
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 

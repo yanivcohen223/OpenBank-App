@@ -1,3 +1,4 @@
+// Compact transaction list table with per-type icons and counterparty display.
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, Repeat } from 'lucide-react';
 
@@ -31,6 +32,7 @@ const TransactionTable = ({ transactions }) => {
                                     </span>
                                 </div>
                             </td>
+                            {/* Seeded welcome bonus shows a friendly label; otherwise show the other party's account. */}
                             <td className="py-4 text-slate-600 font-medium">
                                 {tx.senderAccountNumber === 'BANK_INIT' ? 'Open Bank Bonus' :
                                     tx.type === 'TRANSFER' ? tx.receiverAccountNumber : tx.senderAccountNumber}

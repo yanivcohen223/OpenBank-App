@@ -1,3 +1,5 @@
+// Login page: email/password form that authenticates via AuthContext and
+// routes to the dashboard on success.
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';

@@ -1,3 +1,4 @@
+// History page: full transaction list with search, filters, and pagination.
 import React, { useState, useEffect } from 'react';
 import {
     Search, Filter, Calendar, ArrowUpRight, ArrowDownLeft,

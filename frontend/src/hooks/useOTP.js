@@ -1,3 +1,6 @@
+// OTP flow state for client-side verification steps: send with a 60s resend
+// cooldown, verify, and reset. Note: this hook's verify is a demo/mock —
+// transfer OTPs are validated for real by the backend.
 import { useState, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import api from '../api/api';

@@ -1,3 +1,5 @@
+// Shared axios instance for all backend calls: attaches the JWT from
+// localStorage to every request and centralizes error handling/toasts.
 import axios from 'axios';
 import { toast } from 'react-toastify';
 
@@ -23,6 +25,8 @@ api.interceptors.request.use(
 );
 
 // Response Interceptor
+// On 401 the stored token is dropped (no refresh endpoint yet); other errors surface as a toast
+// unless the caller opts out with config.showToast = false.
 api.interceptors.response.use(
     (response) => {
         return response;

@@ -1,3 +1,5 @@
+// Dashboard page: the main overview — balance, spending chart, recent
+// transactions, and quick actions, fed by the /api/user/dashboard aggregate.
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePrivacy } from '../context/PrivacyContext';

@@ -1,7 +1,9 @@
+// Small area chart of transaction amounts over time, theme-aware.
 import React from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 const BalanceChart = ({ transactions, theme = 'light' }) => {
+    // Reverse to chronological order and index each point for the x-axis.
     const data = transactions.slice().reverse().map((tx, index) => ({
         name: index + 1,
         amount: tx.amount

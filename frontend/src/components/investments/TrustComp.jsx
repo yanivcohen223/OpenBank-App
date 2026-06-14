@@ -1,3 +1,5 @@
+// "Price trust" widget: a popover comparing our price against other
+// providers to reassure the user (comparison data is mocked).
 import React, { useState } from 'react';
 import { ShieldCheck, ExternalLink, X, CheckCircle } from 'lucide-react';
 

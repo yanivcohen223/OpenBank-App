@@ -1,3 +1,5 @@
+// Transfers page: multi-step money transfer flow (recipient, amount, OTP
+// verification, confirmation) plus frequent payees and recent transfers.
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -776,6 +778,7 @@ const Transfers = () => {
         }
     };
 
+    // Derives the "frequent payees" list by grouping past outgoing transfers per receiver account.
     const processFrequentPayees = (txs) => {
         const payees = {};
         txs.forEach(tx => {

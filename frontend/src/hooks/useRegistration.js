@@ -1,3 +1,5 @@
+// Registration form logic: Zod validation (incl. Israeli ID checksum and the
+// backend-matching password rule), field state, and submission via AuthContext.
 import { useState, useCallback } from 'react';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext';
@@ -24,10 +26,13 @@ const isValidIsraeliID = (id) => {
 const registrationSchema = z.object({
     fullName: z.string().min(2, "Full Name must be at least 2 characters"),
     email: z.string().email("Invalid email address"),
+    // Must stay in sync with the backend rule in RegisterRequest.java:
+    // ^(?=.*[A-Z])(?=.*[!@#$&*])(?=.*[0-9]).{8,}$
     password: z.string()
         .min(8, "Password must be at least 8 characters")
+        .regex(/[A-Z]/, "Password must contain an uppercase letter")
         .regex(/\d/, "Password must contain a number")
-        .regex(/[!@#$%^&*]/, "Password must contain a special character"),
+        .regex(/[!@#$&*]/, "Password must contain a special character (!@#$&*)"),
     phoneNumber: z.string().min(9, "Phone number is too short"),
     address: z.string().min(5, "Address is too short"),
     identityType: z.enum(['id', 'passport']),
@@ -132,9 +137,15 @@ const useRegistration = () => {
             toast.success("Registration successful! Welcome aboard.");
             navigate('/dashboard');
         } catch (err) {
-            // Error managed by global toast or context, but usually we set form error
             console.error(err);
-            toast.error(err.response?.data?.message || "Registration failed.");
+            const data = err.response?.data;
+            if (err.response?.status === 400 && data && typeof data === 'object') {
+                // Backend validation returns a {field: message} map - show it on the form
+                setErrors(prev => ({ ...prev, ...data }));
+                toast.error(Object.values(data)[0] || "Please fix the errors in the form.");
+            } else {
+                toast.error(data?.message || "Registration failed.");
+            }
         } finally {
             setIsSubmitting(false);
         }

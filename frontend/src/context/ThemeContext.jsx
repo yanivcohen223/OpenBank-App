@@ -1,3 +1,5 @@
+// Light/dark theme state persisted in localStorage. Public routes (home,
+// login, register) are always forced light regardless of the saved theme.
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
