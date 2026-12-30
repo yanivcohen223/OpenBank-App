@@ -1,0 +1,4 @@
+# runtime state written by the demo servers
+comments.json
+stolen.json
+__pycache__/
