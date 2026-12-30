@@ -43,18 +43,29 @@ public class SecurityConfig {
 
     // Route rules: auth + API docs are public, /admin needs the ADMIN role, everything else needs a valid JWT.
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource)
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource,
+            org.springframework.core.env.Environment env)
             throws Exception {
+        // Security-homework CSRF demo endpoints are public ONLY when the `demo`
+        // profile is active (the DemoCsrfController itself is @Profile("demo")).
+        // In any normal/production run this block is skipped entirely.
+        boolean demo = env.acceptsProfiles(org.springframework.core.env.Profiles.of("demo"));
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
-                .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> {
+                    auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/error").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                    if (demo) {
+                        auth.requestMatchers("/api/demo/**").permitAll();
+                    }
+                    auth
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
-                        .anyRequest().authenticated())
+                        .anyRequest().authenticated();
+                })
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())

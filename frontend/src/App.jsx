@@ -10,6 +10,8 @@ import Sidebar from './components/Sidebar';
 import AutoLogoutHandler from './components/AutoLogoutHandler';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { SECURITY_DEMO } from './security/xssDemo';
+import SecurityDemoBar from './security/SecurityDemoBar';
 
 // Pages
 import Login from './pages/Login';
@@ -119,6 +121,7 @@ function App() {
                             </Route>
                         </Routes>
                         <ToastContainer position="top-right" autoClose={4000} hideProgressBar={false} newestOnTop closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="colored" />
+                        {SECURITY_DEMO && <SecurityDemoBar />}
                     </PrivacyProvider>
                 </ThemeProvider>
             </AuthProvider>

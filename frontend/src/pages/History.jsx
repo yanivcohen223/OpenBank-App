@@ -7,6 +7,7 @@ import {
 
 import api from '../api/api';
 import { useTheme } from '../context/ThemeContext';
+import CategoryLabel from '../security/CategoryLabel';
 
 const History = () => {
     const [transactions, setTransactions] = useState([]);
@@ -215,9 +216,10 @@ const History = () => {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">
-                                                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${isDark ? 'bg-slate-700 text-slate-300 border-slate-600' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>
-                                                    {tx.category || 'Uncategorized'}
-                                                </span>
+                                                <CategoryLabel
+                                                    value={tx.category}
+                                                    className={`px-3 py-1 rounded-full text-xs font-bold border inline-block ${isDark ? 'bg-slate-700 text-slate-300 border-slate-600' : 'bg-slate-100 text-slate-600 border-slate-200'}`}
+                                                />
                                             </td>
                                             <td className={`px-6 py-4 text-sm ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                                                 {formatDate(tx.timestamp)}

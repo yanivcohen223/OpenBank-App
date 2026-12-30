@@ -12,6 +12,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "axios": "^1.13.2",
+    "dompurify": "^3.5.2",
     "framer-motion": "^12.28.1",
     "lucide-react": "^0.294.0",
     "react": "^18.2.0",
