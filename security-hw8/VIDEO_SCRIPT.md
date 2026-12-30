@@ -161,3 +161,10 @@ token** ב-header. הדפדפן לא שולח את ה-header הזה אוטומט
 - Frontend: קובץ `frontend/.env.local` עם `VITE_SECURITY_DEMO=true`, ואז `npm run dev`
 - תוקף: `python3 security-hw8/attacker_server.py`
 - לחלק ה-CSP מומלץ `npm run build && npm run preview` (ראו README).
+
+### כיבוי אחרי ההקלטה (להחזרת המצב לקדמותו)
+- למחוק את `frontend/.env.local` ולהריץ את ה-backend בלי ה-profile `demo` — האתר
+  חוזר להתנהגות המקורית המלאה (אין נקודת XSS, אין endpoint של CSRF).
+- החולשה כבויה כברירת מחדל: בלי הדגל וה-profile שום דבר באתר האמיתי לא נחלש.
+- לביטול מלא של הקוד: לא למזג את PR #2 (אז `main` נקי ממילא), או לעשות
+  `git revert` לקומיט. פירוט מלא בקטע "Reversibility & safety" ב-README.

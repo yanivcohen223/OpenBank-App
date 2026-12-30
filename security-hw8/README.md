@@ -15,6 +15,43 @@ The attacker site is `attacker_server.py` ("a.com" in the deck's threat model).
 
 ---
 
+## Reversibility & safety — the real bank is clean by default
+
+This is the important part for submitting the project to the lecturer: **nothing
+in this PR weakens OpenBank in its normal state.** Every vulnerable behavior is
+behind an explicit switch and is OFF unless you deliberately turn it on:
+
+| Vulnerable behavior | Switch | Default |
+|---------------------|--------|---------|
+| Unsafe render of the note in History (`dangerouslySetInnerHTML`) | frontend env flag `VITE_SECURITY_DEMO=true` **and** the on-screen toggle set to OFF | **safe** (flag unset → always escaped text, identical to the original app; the vulnerable branch is build-time dead code and dropped) |
+| Cookie-authenticated CSRF endpoint `/api/demo/csrf/**` | Spring profile `demo` | **absent** (controller is `@Profile("demo")`; endpoints don't exist without it) |
+
+Run OpenBank the normal way (plain `./mvnw spring-boot:run`, plain `npm run dev`,
+no `.env.local` flag) and it behaves exactly as before — the History page shows
+categories as plain escaped text and there is no `/api/demo` route.
+
+**To turn the demo ON (for recording):** see "How to run" below.
+
+**To turn it OFF again:** delete `frontend/.env.local` (or set the flag to
+`false`), start the backend without the `demo` profile, and stop
+`attacker_server.py`. Also run the "disable" step in the on-screen bar once if
+you left it ON, or just clear the browser's `localStorage` key `ob_xss_defense`.
+
+**To fully revert the code:** everything lives on the branch
+`claude/project-thread-g6y2p3` / PR #2.
+- If the PR is **not merged**, `main` is already untouched — just don't merge it,
+  or close the PR / delete the branch.
+- If it **was merged**, revert it: `git revert -m 1 <merge-commit>` (or
+  `git revert <commit>` for the single commit), then push.
+
+The only edits to real-app files are: a behavior-neutral guard in
+`SecurityConfig` (active only under the `demo` profile), and `History.jsx` /
+`App.jsx` / `main.jsx` reading the demo flag (no-ops when it is unset). All the
+actual attack/demo logic lives in new files under `security-hw8/`,
+`frontend/src/security/`, and `backend/.../com/banking/demo/`.
+
+---
+
 ## Why a demo CSRF endpoint?
 
 OpenBank authenticates every real request with a **JWT Bearer token** in the
